@@ -1,3 +1,4 @@
+// Package output renders themed, terminal-aware Chibi command results.
 package output
 
 import (
@@ -17,12 +18,14 @@ import (
 	"golang.org/x/term"
 )
 
+// Palette holds semantic Lip Gloss styles shared by command output.
 type Palette struct {
-	Label, OK, Warn, Bad                                           lipgloss.Style
-	TableHeader, TableID, TableFormat, TableMetric, TableRepeating lipgloss.Style
-	KeyText, ValueText, Spinner                                    lipgloss.Style
+	Label, OK, Warn, Bad                                           lipgloss.Style // General labels, success, warnings, and errors.
+	TableHeader, TableID, TableFormat, TableMetric, TableRepeating lipgloss.Style // Semantic list and search columns.
+	KeyText, ValueText, Spinner                                    lipgloss.Style // Detail labels, detail values, and progress indicators.
 }
 
+// Styles builds terminal styles from a theme, filling any missing colors.
 func Styles(theme config.Theme) Palette {
 	defaults := config.DefaultTheme()
 	if theme.Primary == "" {
@@ -70,10 +73,12 @@ func Styles(theme config.Theme) Palette {
 	}
 }
 
+// Error formats an application error for terminal display.
 func Error(err error) string {
 	return lipgloss.NewStyle().Foreground(lipgloss.Color("#FF6B6B")).Render("✗ " + err.Error())
 }
 
+// JSON prints an indented AniList response using the selected palette.
 func JSON(raw []byte, p Palette) error {
 	var value any
 	if err := json.Unmarshal(raw, &value); err != nil {
@@ -88,6 +93,7 @@ func JSON(raw []byte, p Palette) error {
 	return nil
 }
 
+// ListJSON prints cached entries as indented JSON without terminal styling.
 func ListJSON(entries []state.Entry) error {
 	data, err := json.MarshalIndent(entries, "", "  ")
 	if err != nil {
@@ -97,6 +103,7 @@ func ListJSON(entries []state.Entry) error {
 	return nil
 }
 
+// List displays cached anime or manga entries with responsive column widths.
 func List(entries []state.Entry, p Palette) {
 	if len(entries) == 0 {
 		fmt.Println(p.Warn.Render("No entries match these filters"))
@@ -189,6 +196,7 @@ func List(entries []state.Entry, p Palette) {
 	}
 }
 
+// renderNarrowList uses a stacked layout when the terminal cannot fit columns.
 func renderNarrowList(entries []state.Entry, p Palette, now time.Time, width int, isManga bool) {
 	idWidth, progressWidth := len("ID"), len("PROG")
 	for _, entry := range entries {
@@ -220,6 +228,7 @@ func renderNarrowList(entries []state.Entry, p Palette, now time.Time, width int
 	}
 }
 
+// MediaSearch decodes and renders AniList search results as an aligned list.
 func MediaSearch(raw []byte, p Palette) error {
 	var result struct {
 		Page struct {
@@ -261,11 +270,13 @@ func MediaSearch(raw []byte, p Palette) error {
 	return renderTable([]string{"ID", "FORMAT", "SCORE", "TITLE"}, rows, []lipgloss.Style{p.TableID, p.TableFormat, p.TableMetric, p.ValueText}, 3, p)
 }
 
+// keyValue is one labeled value in a media detail view.
 type keyValue struct {
 	Key, Value string
 	Spacer     bool
 }
 
+// MediaDetails decodes an AniList media response and prints its detail fields.
 func MediaDetails(raw []byte, p Palette) error {
 	var response struct {
 		Media struct {
@@ -340,6 +351,7 @@ func MediaDetails(raw []byte, p Palette) error {
 	return KeyValues(items, p)
 }
 
+// KeyValues prints aligned labels and wraps long values to terminal width.
 func KeyValues(items []keyValue, p Palette) error {
 	keyWidth, terminalWidth := 0, outputWidth()
 	for _, item := range items {
@@ -364,12 +376,15 @@ func KeyValues(items []keyValue, p Palette) error {
 	return nil
 }
 
+// emptyValue substitutes an em dash for an empty or whitespace-only value.
 func emptyValue(value string) string {
 	if strings.TrimSpace(value) == "" {
 		return "—"
 	}
 	return value
 }
+
+// percentValue formats an optional integer score as a percentage.
 func percentValue(value *int) string {
 	if value == nil {
 		return "—"
@@ -377,6 +392,7 @@ func percentValue(value *int) string {
 	return fmt.Sprintf("%d%%", *value)
 }
 
+// renderTable aligns styled cells and gives the flexible column remaining width.
 func renderTable(headers []string, rows [][]string, styles []lipgloss.Style, flex int, p Palette) error {
 	widths := make([]int, len(headers))
 	maxWidths := make([]int, len(headers))
@@ -440,6 +456,7 @@ func renderTable(headers []string, rows [][]string, styles []lipgloss.Style, fle
 	return nil
 }
 
+// formatLabel turns AniList format enums into readable labels.
 func formatLabel(format string) string {
 	labels := map[string]string{"TV": "Tv", "TV_SHORT": "Tv Short", "MOVIE": "Movie", "SPECIAL": "Special", "OVA": "Ova", "ONA": "Ona", "MUSIC": "Music", "MANGA": "Manga", "NOVEL": "Novel", "ONE_SHOT": "One Shot"}
 	if label, ok := labels[format]; ok {
@@ -451,6 +468,7 @@ func formatLabel(format string) string {
 	return strings.Title(strings.ToLower(strings.ReplaceAll(format, "_", " ")))
 }
 
+// progressText formats progress and total, omitting an unknown total.
 func progressText(entry state.Entry) string {
 	if entry.Total > 0 {
 		return fmt.Sprintf("%d/%d", entry.Progress, entry.Total)
@@ -458,6 +476,7 @@ func progressText(entry state.Entry) string {
 	return fmt.Sprint(entry.Progress)
 }
 
+// countdown formats the time until an episode airs, or a dash if unavailable.
 func countdown(airingAt int64, now time.Time) string {
 	if airingAt <= now.Unix() {
 		return "—"
@@ -475,6 +494,7 @@ func countdown(airingAt int64, now time.Time) string {
 	return fmt.Sprintf("%dm", max(1, minutes))
 }
 
+// cleanTitle replaces control characters so titles cannot break terminal layout.
 func cleanTitle(value string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {
@@ -484,14 +504,17 @@ func cleanTitle(value string) string {
 	}, value)
 }
 
+// padLeft aligns a possibly ANSI-styled value to the right of its column.
 func padLeft(value string, width int) string {
 	return strings.Repeat(" ", max(0, width-lipgloss.Width(value))) + value
 }
 
+// padRight aligns a possibly ANSI-styled value to the left of its column.
 func padRight(value string, width int) string {
 	return value + strings.Repeat(" ", max(0, width-lipgloss.Width(value)))
 }
 
+// outputWidth returns the terminal width, falling back to the COLUMNS variable.
 func outputWidth() int {
 	if width, _, err := term.GetSize(int(os.Stdout.Fd())); err == nil && width > 0 {
 		return width
@@ -504,6 +527,7 @@ func outputWidth() int {
 
 // StartSpinner writes to stderr only when it is attached to a terminal, keeping
 // redirected command output machine-readable.
+// StartSpinner displays progress and returns a function that stops and clears it.
 func StartSpinner(message string, spinnerStyle ...lipgloss.Style) func() {
 	file := os.Stderr
 	info, err := file.Stat()

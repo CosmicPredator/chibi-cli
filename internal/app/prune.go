@@ -7,6 +7,7 @@ import (
 	"github.com/CosmicPredator/chibi/internal/state"
 )
 
+// prune clears staged edits and restores saved local values when available.
 func prune(path string, palette output.Palette) error {
 	store, err := state.Load(path)
 	if err != nil {
@@ -27,6 +28,7 @@ func prune(path string, palette output.Palette) error {
 	return nil
 }
 
+// plural selects the singular or plural suffix for a count.
 func plural(count int, singular, pluralForm string) string {
 	if count == 1 {
 		return singular

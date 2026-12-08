@@ -10,6 +10,7 @@ import (
 	"github.com/CosmicPredator/chibi/internal/state"
 )
 
+// stageListEdit resolves an ID or fuzzy title and stages the requested fields.
 func stageListEdit(path string, cmd ListSetCmd, palette output.Palette) error {
 	store, err := state.Load(path)
 	if err != nil {

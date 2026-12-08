@@ -9,11 +9,13 @@ import (
 	"github.com/CosmicPredator/chibi/internal/state"
 )
 
+// titleCandidate pairs a cached record with its normalized-title similarity.
 type titleCandidate struct {
 	entry state.Entry
 	score float64
 }
 
+// matchCachedTitle chooses a clear fuzzy match or reports ambiguity/suggestions.
 func matchCachedTitle(query string, entries []state.Entry) (state.Entry, error) {
 	needle := normalizeTitle(query)
 	if needle == "" {
@@ -48,6 +50,7 @@ func matchCachedTitle(query string, entries []state.Entry) (state.Entry, error) 
 	return candidates[0].entry, nil
 }
 
+// normalizeTitle folds case and punctuation into comparable word sequences.
 func normalizeTitle(value string) string {
 	var builder strings.Builder
 	space := false
@@ -65,6 +68,7 @@ func normalizeTitle(value string) string {
 	return builder.String()
 }
 
+// titleSimilarity estimates normalized edit similarity with a partial-match boost.
 func titleSimilarity(a, b string) float64 {
 	if a == b {
 		return 1
@@ -83,6 +87,7 @@ func titleSimilarity(a, b string) float64 {
 	return score
 }
 
+// runeLevenshtein computes edit distance without splitting Unicode code points.
 func runeLevenshtein(a, b []rune) int {
 	previous := make([]int, len(b)+1)
 	for j := range previous {
@@ -103,6 +108,7 @@ func runeLevenshtein(a, b []rune) int {
 	return previous[len(b)]
 }
 
+// maxFloat returns the greater of the two values.
 func maxFloat(a, b float64) float64 {
 	if a > b {
 		return a

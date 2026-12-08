@@ -1,3 +1,4 @@
+// Package anilist sends rate-limited GraphQL requests to AniList.
 package anilist
 
 import (
@@ -14,20 +15,27 @@ import (
 	"time"
 )
 
+// GraphQLEndpoint is AniList's public GraphQL API URL.
 const GraphQLEndpoint = "https://graphql.anilist.co"
+
+// minimumRequestGap keeps successive requests below AniList's reduced rate.
 const minimumRequestGap = 2100 * time.Millisecond
 
+// Client performs authenticated or public AniList GraphQL requests.
 type Client struct {
-	Token       string
-	HTTP        *http.Client
+	Token       string       // Token is the optional AniList bearer token.
+	HTTP        *http.Client // HTTP is the transport used for API requests.
 	mu          sync.Mutex
 	lastRequest time.Time
 }
 
+// payload is the JSON envelope sent to the GraphQL endpoint.
 type payload struct {
 	Query     string         `json:"query"`
 	Variables map[string]any `json:"variables,omitempty"`
 }
+
+// result is the GraphQL response envelope returned by AniList.
 type result struct {
 	Data   json.RawMessage `json:"data"`
 	Errors []struct {
@@ -36,10 +44,12 @@ type result struct {
 	} `json:"errors"`
 }
 
+// New creates a client that uses token for authenticated API calls when present.
 func New(token string) *Client {
 	return &Client{Token: token, HTTP: &http.Client{Timeout: 30 * time.Second}}
 }
 
+// Query executes a GraphQL document after waiting for the client's request slot.
 func (c *Client) Query(query string, variables map[string]any) (json.RawMessage, error) {
 	if strings.TrimSpace(query) == "" {
 		return nil, errors.New("GraphQL document is empty")
@@ -87,6 +97,7 @@ func (c *Client) Query(query string, variables map[string]any) (json.RawMessage,
 	return decoded.Data, nil
 }
 
+// waitForSlot spaces requests from this client by the configured minimum gap.
 func (c *Client) waitForSlot() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -96,6 +107,7 @@ func (c *Client) waitForSlot() {
 	c.lastRequest = time.Now()
 }
 
+// rateLimitError formats AniList's retry delay, defaulting to 60 seconds.
 func rateLimitError(resp *http.Response) error {
 	seconds, _ := strconv.Atoi(resp.Header.Get("Retry-After"))
 	if seconds < 1 {

@@ -5,6 +5,7 @@ import (
 	"os"
 )
 
+// writeMan prints the source manual or writes it to the requested path.
 func writeMan(path string) error {
 	content := manPage
 	if path == "" {
@@ -14,6 +15,7 @@ func writeMan(path string) error {
 	return os.WriteFile(path, []byte(content), 0644)
 }
 
+// completion prints the generated completion script for a supported shell.
 func completion(shell string) error {
 	switch shell {
 	case "bash":

@@ -13,6 +13,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
+// schema declares the SQLite tables and indexes used by local state.
 const schema = `
 CREATE TABLE IF NOT EXISTS metadata (
 	key TEXT PRIMARY KEY,
@@ -39,6 +40,7 @@ CREATE INDEX IF NOT EXISTS idx_state_title ON state_entries(collection, media_ty
 CREATE INDEX IF NOT EXISTS idx_state_status_order ON state_entries(collection, media_type, status, position);
 `
 
+// Load reads a SQLite snapshot, importing a neighboring legacy JSON file if needed.
 func Load(path string) (Store, error) {
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
 		return migrateLegacyJSON(path)
@@ -56,6 +58,7 @@ func Load(path string) (Store, error) {
 	return readStore(db)
 }
 
+// Save atomically replaces the database contents with the supplied snapshot.
 func Save(path string, store Store) error {
 	db, err := openDatabase(path)
 	if err != nil {
@@ -108,8 +111,7 @@ func Save(path string, store Store) error {
 	return tx.Commit()
 }
 
-// ListEntries reads one media type directly from SQLite, using the status index
-// for the common currently-watching/currently-reading view.
+// ListEntries reads a media type from SQLite, using the status index when filtered.
 func ListEntries(path, mediaType, status string) ([]Entry, error) {
 	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
 		if _, err := Load(path); err != nil {
@@ -154,6 +156,7 @@ func ListEntries(path, mediaType, status string) ([]Entry, error) {
 	return entries, rows.Err()
 }
 
+// openDatabase opens a private SQLite file and configures its connection.
 func openDatabase(path string) (*sql.DB, error) {
 	if path != ":memory:" {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
@@ -188,6 +191,7 @@ func openDatabase(path string) (*sql.DB, error) {
 	return db, nil
 }
 
+// initialize creates the current schema and indexes when they are missing.
 func initialize(db *sql.DB) error {
 	if _, err := db.Exec(schema); err != nil {
 		return fmt.Errorf("initialize local state database: %w", err)
@@ -195,6 +199,7 @@ func initialize(db *sql.DB) error {
 	return nil
 }
 
+// insertEntry writes one ordered entry into its local or staged collection.
 func insertEntry(tx *sql.Tx, collection string, position int, entry Entry, mediaType string) error {
 	if mediaType == "" {
 		switch collection {
@@ -216,6 +221,7 @@ func insertEntry(tx *sql.Tx, collection string, position int, entry Entry, media
 	return err
 }
 
+// readStore reconstructs the complete application snapshot from SQLite rows.
 func readStore(db *sql.DB) (Store, error) {
 	var store Store
 	rows, err := db.Query(`SELECT key, value FROM metadata`)
@@ -265,6 +271,7 @@ func readStore(db *sql.DB) (Store, error) {
 	return store, nil
 }
 
+// readEntries returns one named collection in its saved order.
 func readEntries(db *sql.DB, collection string) ([]Entry, error) {
 	rows, err := db.Query(`SELECT media_type, id, title, format, status, progress, total, next_episode, airing_at, score, notes, deleted
 		FROM state_entries WHERE collection = ? ORDER BY position`, collection)
@@ -286,6 +293,7 @@ func readEntries(db *sql.DB, collection string) ([]Entry, error) {
 	return entries, rows.Err()
 }
 
+// migrateLegacyJSON imports state.json once and leaves it in place as a backup.
 func migrateLegacyJSON(path string) (Store, error) {
 	var empty Store
 	legacyPath := strings.TrimSuffix(path, filepath.Ext(path)) + ".json"

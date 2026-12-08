@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+// showChanges prints every staged field beside its saved original value.
 func showChanges(path string, palette output.Palette) error {
 	store, err := state.Load(path)
 	if err != nil {
@@ -58,6 +59,7 @@ func showChanges(path string, palette output.Palette) error {
 	return nil
 }
 
+// pendingOriginal returns the saved snapshot when it matches the staged identity.
 func pendingOriginal(store state.Store, index int, staged state.Entry) (state.Entry, bool) {
 	if index >= len(store.PendingOriginals) {
 		return state.Entry{}, false
@@ -69,6 +71,7 @@ func pendingOriginal(store state.Store, index int, staged state.Entry) (state.En
 	return original, true
 }
 
+// printChanged renders one field transition and skips unchanged values.
 func printChanged(label, before, after string, palette output.Palette) {
 	if before == after {
 		return
@@ -82,6 +85,7 @@ func printChanged(label, before, after string, palette output.Palette) {
 	fmt.Printf("  %-9s %s %s %s\n", palette.Label.Render(label), palette.Bad.Render(before), lipgloss.NewStyle().Foreground(lipgloss.Color("#69737D")).Render("→"), palette.OK.Render(after))
 }
 
+// printStagedValues lists populated fields when no original snapshot exists.
 func printStagedValues(entry state.Entry, palette output.Palette) {
 	printChanged("Status", "", entry.Status, palette)
 	if entry.Progress != 0 {
@@ -95,6 +99,7 @@ func printStagedValues(entry state.Entry, palette output.Palette) {
 	}
 }
 
+// safeInline replaces control characters before values are placed in headings.
 func safeInline(value string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {

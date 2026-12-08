@@ -70,7 +70,7 @@ Do not commit the locally built `chibi` binary. It is ignored by `.gitignore`. K
 
 ## Go style and implementation conventions
 
-- Follow standard Go formatting and naming: run `gofmt`, use mixed-case exported names, keep package names short and lowercase, and add comments to exported declarations.
+- Follow standard Go formatting and naming: run `gofmt`, use mixed-case exported names, and keep package names short and lowercase. Add concise Go doc comments to packages, types, constants, and every function, including private helpers; describe purpose or behavior rather than repeating the identifier. Document non-obvious struct fields, and use Kong help tags as user-facing documentation for CLI fields.
 - Keep functions focused and return errors to the caller. Wrap errors with operation context using `%w` where it helps identify a failure; avoid swallowing parse, SQL, file, and network errors.
 - Validate user input at command boundaries. Keep absolute progress distinct from `--increment`, reject conflicting flags, and preserve unspecified fields when editing an existing entry.
 - Use `context.Context` for new cancellable network or database operations where the call chain supports it. Set sensible HTTP timeouts.

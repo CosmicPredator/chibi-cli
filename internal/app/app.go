@@ -16,6 +16,7 @@ import (
 	"github.com/alecthomas/kong"
 )
 
+// Main parses process arguments, handles help, and runs the selected command.
 func Main() {
 	if len(os.Args) == 1 {
 		os.Args = append(os.Args, "--help")
@@ -33,6 +34,7 @@ func Main() {
 	}
 }
 
+// Run dispatches a parsed CLI command to its application workflow.
 func Run(ctx *kong.Context, cli *CLI) error {
 	paths, err := config.UserPaths()
 	if err != nil {
@@ -132,6 +134,7 @@ func Run(ctx *kong.Context, cli *CLI) error {
 	}
 }
 
+// login obtains an authorization code interactively and saves the returned token.
 func login(cfg config.Config, path string, palette output.Palette) error {
 	if cfg.ClientID == "" {
 		return errors.New("set client_id in config.toml or internal/config/config.go")

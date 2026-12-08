@@ -1,3 +1,4 @@
+// Package auth implements AniList's authorization-code OAuth flow.
 package auth
 
 import (
@@ -14,10 +15,13 @@ import (
 )
 
 const (
+	// authorizeEndpoint is AniList's browser authorization URL.
 	authorizeEndpoint = "https://anilist.co/api/v2/oauth/authorize"
-	tokenEndpoint     = "https://anilist.co/api/v2/oauth/token"
+	// tokenEndpoint exchanges authorization codes for access tokens.
+	tokenEndpoint = "https://anilist.co/api/v2/oauth/token"
 )
 
+// tokenResponse contains the fields used from AniList's token endpoint.
 type tokenResponse struct {
 	AccessToken string `json:"access_token"`
 	Error       string `json:"error"`
@@ -25,6 +29,7 @@ type tokenResponse struct {
 	Hint        string `json:"hint"`
 }
 
+// AuthorizationURL builds the browser URL used to authorize the configured app.
 func AuthorizationURL(clientID, redirectURI string) string {
 	values := url.Values{}
 	values.Set("client_id", clientID)
@@ -33,6 +38,7 @@ func AuthorizationURL(clientID, redirectURI string) string {
 	return authorizeEndpoint + "?" + values.Encode()
 }
 
+// ParseCode accepts either a pasted authorization code or its redirected URL.
 func ParseCode(input string) string {
 	input = strings.TrimSpace(input)
 	if parsed, err := url.Parse(input); err == nil && parsed.IsAbs() {
@@ -49,6 +55,7 @@ func ParseCode(input string) string {
 	return strings.TrimSpace(input)
 }
 
+// ExchangeCode sends AniList's authorization_code grant and returns its token.
 func ExchangeCode(clientID, clientSecret, redirectURI, code string) (string, error) {
 	if clientID == "" {
 		return "", errors.New("AniList client_id is empty; set it in config.toml or internal/config/config.go")

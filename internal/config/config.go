@@ -1,3 +1,4 @@
+// Package config loads Chibi's private OAuth settings and configurable themes.
 package config
 
 import (
@@ -10,26 +11,31 @@ import (
 // Register an AniList OAuth application and set its redirect URL to RedirectURL.
 // Fill these values after creating the app in AniList developer settings.
 const (
-	DefaultClientID     = ""
+	// DefaultClientID is empty until the user registers an AniList app.
+	DefaultClientID = ""
+	// DefaultClientSecret is empty until the user registers an AniList app.
 	DefaultClientSecret = ""
-	RedirectURL         = "https://anilist.co/api/v2/oauth/pin"
+	// RedirectURL must match the redirect URI registered with AniList.
+	RedirectURL = "https://anilist.co/api/v2/oauth/pin"
 )
 
+// Theme contains the semantic terminal colors used by Chibi's output.
 type Theme struct {
-	Primary        string `toml:"primary"`
-	Success        string `toml:"success"`
-	Warning        string `toml:"warning"`
-	Error          string `toml:"error"`
-	TableHeader    string `toml:"table_header"`
-	TableID        string `toml:"table_id"`
-	TableFormat    string `toml:"table_format"`
-	TableMetric    string `toml:"table_metric"`
-	TableRepeating string `toml:"table_repeating"`
-	KeyText        string `toml:"key_text"`
-	ValueText      string `toml:"value_text"`
-	Spinner        string `toml:"spinner"`
+	Primary        string `toml:"primary"`         // Primary accent and command labels.
+	Success        string `toml:"success"`         // Successful operations and additions.
+	Warning        string `toml:"warning"`         // Warnings and progress metrics.
+	Error          string `toml:"error"`           // Errors and removed values.
+	TableHeader    string `toml:"table_header"`    // Table headings.
+	TableID        string `toml:"table_id"`        // Media identifiers.
+	TableFormat    string `toml:"table_format"`    // Anime countdowns and manga formats.
+	TableMetric    string `toml:"table_metric"`    // Progress and score values.
+	TableRepeating string `toml:"table_repeating"` // Rewatch/re-read marker.
+	KeyText        string `toml:"key_text"`        // Detail-view field names.
+	ValueText      string `toml:"value_text"`      // Detail-view values.
+	Spinner        string `toml:"spinner"`         // Loading indicators.
 }
 
+// DefaultTheme returns the built-in colors used when a theme key is unset.
 func DefaultTheme() Theme {
 	return Theme{
 		Primary: "#7C5CFC", Success: "#20C997", Warning: "#F0AD4E", Error: "#FF6B6B",
@@ -39,20 +45,23 @@ func DefaultTheme() Theme {
 	}
 }
 
+// Config holds OAuth credentials, the saved token, and configured colors.
 type Config struct {
-	ClientID     string `toml:"client_id"`
-	ClientSecret string `toml:"client_secret"`
-	AccessToken  string `toml:"access_token"`
-	Theme        Theme  `toml:"theme"`
+	ClientID     string `toml:"client_id"`     // OAuth application client ID.
+	ClientSecret string `toml:"client_secret"` // OAuth application client secret.
+	AccessToken  string `toml:"access_token"`  // Saved AniList bearer token.
+	Theme        Theme  `toml:"theme"`         // Inline theme overrides.
 }
 
+// Paths names the files stored in Chibi's user configuration directory.
 type Paths struct {
-	Dir        string
-	ConfigFile string
-	StateFile  string
-	ThemeFile  string
+	Dir        string // Private per-user Chibi directory.
+	ConfigFile string // OAuth configuration path.
+	StateFile  string // SQLite database path.
+	ThemeFile  string // Per-user theme path.
 }
 
+// UserPaths creates and returns the platform-specific Chibi config paths.
 func UserPaths() (Paths, error) {
 	home, err := os.UserConfigDir()
 	if err != nil {
@@ -65,6 +74,7 @@ func UserPaths() (Paths, error) {
 	return Paths{Dir: dir, ConfigFile: filepath.Join(dir, "config.toml"), StateFile: filepath.Join(dir, "state.db"), ThemeFile: filepath.Join(dir, "theme.toml")}, nil
 }
 
+// Load reads a TOML config file, falling back to empty credentials and defaults.
 func Load(path string) Config {
 	cfg := Config{
 		ClientID: DefaultClientID, ClientSecret: DefaultClientSecret,
@@ -82,6 +92,7 @@ func Load(path string) Config {
 	return cfg
 }
 
+// LoadTheme overlays the working-directory theme, or the user's theme if absent.
 func LoadTheme(cfg *Config, userTheme string) {
 	path := userTheme
 	if _, err := os.Stat("theme.toml"); err == nil {
@@ -98,6 +109,7 @@ func LoadTheme(cfg *Config, userTheme string) {
 	mergeTheme(&cfg.Theme, theme)
 }
 
+// mergeTheme copies only the non-empty color keys from src into dst.
 func mergeTheme(dst *Theme, src Theme) {
 	if src.Primary != "" {
 		dst.Primary = src.Primary
@@ -137,6 +149,7 @@ func mergeTheme(dst *Theme, src Theme) {
 	}
 }
 
+// Save writes configuration as TOML with private file permissions.
 func Save(path string, cfg Config) error {
 	data, err := toml.Marshal(cfg)
 	if err != nil {
@@ -145,6 +158,7 @@ func Save(path string, cfg Config) error {
 	return AtomicWrite(path, data, 0600)
 }
 
+// SaveTheme writes theme colors as TOML with private file permissions.
 func SaveTheme(path string, theme Theme) error {
 	data, err := toml.Marshal(theme)
 	if err != nil {
@@ -153,6 +167,7 @@ func SaveTheme(path string, theme Theme) error {
 	return AtomicWrite(path, data, 0600)
 }
 
+// AtomicWrite replaces path through a same-directory temporary file.
 func AtomicWrite(path string, data []byte, mode os.FileMode) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".chibi-*")
 	if err != nil {

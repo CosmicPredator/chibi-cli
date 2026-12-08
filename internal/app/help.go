@@ -13,6 +13,7 @@ import (
 	"github.com/alecthomas/kong"
 )
 
+// helpPrinter wraps Kong help in Chibi's theme and compact command layout.
 func helpPrinter() kong.HelpPrinter {
 	palette := helpPalette()
 	return func(options kong.HelpOptions, ctx *kong.Context) error {
@@ -29,6 +30,7 @@ func helpPrinter() kong.HelpPrinter {
 	}
 }
 
+// helpPalette loads theme colors without creating user config directories.
 func helpPalette() output.Palette {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
@@ -40,6 +42,7 @@ func helpPalette() output.Palette {
 	return output.Styles(cfg.Theme)
 }
 
+// styleHelp colors section labels, usage, command names, and explanatory text.
 func styleHelp(dst io.Writer, text string, palette output.Palette) error {
 	muted := palette.ValueText.Faint(true)
 	for _, line := range strings.Split(strings.TrimRight(text, "\n"), "\n") {

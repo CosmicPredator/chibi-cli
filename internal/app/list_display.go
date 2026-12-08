@@ -10,6 +10,7 @@ import (
 	"github.com/CosmicPredator/chibi/internal/state"
 )
 
+// showList loads, filters, sorts, and displays one cached media list.
 func showList(path string, cmd ListShowCmd, palette output.Palette) error {
 	if cmd.Limit < 0 {
 		return fmt.Errorf("limit cannot be negative")
@@ -44,6 +45,7 @@ func showList(path string, cmd ListShowCmd, palette output.Palette) error {
 	return nil
 }
 
+// filterEntries applies local filters, relevance ranking, sorting, and limit.
 func filterEntries(entries []state.Entry, cmd ListShowCmd) []state.Entry {
 	filtered := make([]state.Entry, 0, len(entries))
 	matchScores := make(map[int]float64, len(entries))

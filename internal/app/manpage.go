@@ -1,5 +1,6 @@
 package app
 
+// manPage is the canonical roff manual emitted by the man command.
 const manPage = `.TH CHIBI 1 "" "chibi" "User Commands"
 .SH NAME
 chibi \- Git-style local AniList list manager and anime/manga tracker

@@ -8,6 +8,7 @@ import (
 	"github.com/CosmicPredator/chibi/internal/output"
 )
 
+// mediaSearch queries AniList and renders search results or raw JSON.
 func mediaSearch(client *anilist.Client, cmd MediaSearchCmd, palette output.Palette) error {
 	if cmd.Limit < 1 || cmd.Limit > 50 {
 		return errors.New("limit must be between 1 and 50")
@@ -27,6 +28,7 @@ func mediaSearch(client *anilist.Client, cmd MediaSearchCmd, palette output.Pale
 	return output.MediaSearch(data, palette)
 }
 
+// mediaShow fetches one media record and renders its details or raw JSON.
 func mediaShow(client *anilist.Client, cmd MediaShowCmd, palette output.Palette) error {
 	if cmd.ID < 1 {
 		return errors.New("media ID must be a positive integer")

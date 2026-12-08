@@ -13,6 +13,7 @@ import (
 	"github.com/CosmicPredator/chibi/internal/state"
 )
 
+// pull downloads both media lists and replaces the local snapshot when clean.
 func pull(client *anilist.Client, path string, cmd PullCmd, palette output.Palette) error {
 	if client.Token == "" {
 		return errors.New("authentication required: run chibi auth login")
@@ -115,6 +116,7 @@ func pull(client *anilist.Client, path string, cmd PullCmd, palette output.Palet
 	return nil
 }
 
+// push sends pending entries sequentially and clears them after full success.
 func push(client *anilist.Client, path string, palette output.Palette) error {
 	if client.Token == "" {
 		return errors.New("authentication required: run chibi auth login")
