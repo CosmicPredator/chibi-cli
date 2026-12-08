@@ -1,0 +1,35 @@
+package app
+
+import (
+	"fmt"
+
+	"github.com/CosmicPredator/chibi/internal/output"
+	"github.com/CosmicPredator/chibi/internal/state"
+)
+
+func prune(path string, palette output.Palette) error {
+	store, err := state.Load(path)
+	if err != nil {
+		return err
+	}
+	count, unrestored := state.PrunePending(&store)
+	if count == 0 {
+		fmt.Println(palette.Warn.Render("No staged local changes to prune"))
+		return nil
+	}
+	if err := state.Save(path, store); err != nil {
+		return err
+	}
+	fmt.Printf("%s Cleared %d staged entr%s\n", palette.OK.Render("✓ Pruned local changes:"), count, plural(count, "y", "ies"))
+	if unrestored > 0 {
+		fmt.Printf("%s %d older entr%s had no saved original values; run `chibi pull` to refresh the local cache.\n", palette.Warn.Render("! Cache refresh needed:"), unrestored, plural(unrestored, "y", "ies"))
+	}
+	return nil
+}
+
+func plural(count int, singular, pluralForm string) string {
+	if count == 1 {
+		return singular
+	}
+	return pluralForm
+}

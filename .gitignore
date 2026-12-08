@@ -1,0 +1,28 @@
+# Go build output
+/chibi
+/chibi.exe
+/bin/
+/build/
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+
+# Coverage and profiling output
+coverage.out
+coverage.html
+*.prof
+
+# Local credentials and cached state
+/.env
+/config.toml
+/state.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+
+chibi

@@ -1,0 +1,48 @@
+.TH CHIBI 1
+.SH NAME
+chibi \- local-first AniList GraphQL client
+.SH SYNOPSIS
+.B chibi
+command [arguments]
+.SH DESCRIPTION
+Download AniList state with pull, stage edits locally with list set, then publish with push. sync pushes staged edits and downloads fresh state. query accepts any AniList GraphQL operation and JSON variables.
+.SH COMMANDS
+.TP
+.B auth login|logout|status
+Manage OAuth token.
+.TP
+.B media search|show
+Search and inspect anime or manga.
+.TP
+.B ls
+Show currently watching anime with local filters. Aliases: chibi watch, chibi watching.
+.TP
+.B list show|set
+Inspect or stage a list entry. The show and set commands also accept ls/view and edit/stage aliases.
+.TP
+.B pull, status, push, sync
+Manage downloaded state and staged changes.
+.TP
+.B diff (changes)
+Show staged local changes field by field.
+.TP
+.B prune
+Discard staged local changes and restore their saved pre-edit values. Aliases: discard, reset.
+.TP
+.B query
+Run any GraphQL query or mutation.
+.TP
+.B completion SHELL
+Generate bash, zsh, or fish completion.
+.SH AUTHENTICATION
+Register an OAuth app with redirect URL https://anilist.co/api/v2/oauth/pin. Configure client_id and client_secret, then run chibi auth login and paste the authorization code or redirected URL. Chibi exchanges the code using grant_type authorization_code.
+.SH FILES
+.TP
+.I ~/.config/chibi/config.toml
+OAuth settings.
+.TP
+.I ~/.config/chibi/state.json
+Downloaded lists and staged edits.
+.TP
+.I theme.toml (current directory), falling back to ~/.config/chibi/theme.toml
+Output theme colors.
