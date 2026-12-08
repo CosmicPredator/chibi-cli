@@ -62,7 +62,7 @@ func UserPaths() (Paths, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return Paths{}, err
 	}
-	return Paths{Dir: dir, ConfigFile: filepath.Join(dir, "config.toml"), StateFile: filepath.Join(dir, "state.json"), ThemeFile: filepath.Join(dir, "theme.toml")}, nil
+	return Paths{Dir: dir, ConfigFile: filepath.Join(dir, "config.toml"), StateFile: filepath.Join(dir, "state.db"), ThemeFile: filepath.Join(dir, "theme.toml")}, nil
 }
 
 func Load(path string) Config {

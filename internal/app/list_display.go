@@ -32,11 +32,11 @@ func showList(path string, cmd ListShowCmd, palette output.Palette) error {
 	if cmd.MaxProgress != nil && *cmd.MaxProgress < 0 {
 		return fmt.Errorf("maximum progress cannot be negative")
 	}
-	store, err := state.Load(path)
+	entries, err := state.ListEntries(path, strings.ToLower(string(cmd.Type)), strings.ToUpper(string(cmd.Status)))
 	if err != nil {
 		return err
 	}
-	entries := filterEntries(state.Entries(&store, strings.ToLower(string(cmd.Type))), cmd)
+	entries = filterEntries(entries, cmd)
 	if cmd.JSON {
 		return output.ListJSON(entries)
 	}

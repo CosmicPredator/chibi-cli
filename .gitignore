@@ -19,10 +19,11 @@ coverage.html
 /.env
 /config.toml
 /state.json
+/state.db
+/state.db-shm
+/state.db-wal
 
 # OS and editor files
 .DS_Store
 Thumbs.db
 .idea/
-
-chibi

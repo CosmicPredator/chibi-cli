@@ -1,0 +1,374 @@
+package app
+
+const manPage = `.TH CHIBI 1 "" "chibi" "User Commands"
+.SH NAME
+chibi \- Git-style local AniList list manager and anime/manga tracker
+.SH SYNOPSIS
+.B chibi
+.RI [ command ]
+.br
+.B chibi list show
+.RI [ options ]
+.br
+.B chibi list set
+.I ID-OR-TITLE...
+.RI [ options ]
+.br
+.B chibi update
+.I ID-OR-TITLE...
+.RI [ options ]
+.SH DESCRIPTION
+.B chibi
+is a terminal client for AniList. It downloads anime and manga lists into a local SQLite database, stages edits locally, and sends those edits to AniList only when requested. Local list browsing, filtering, title matching, diff, and prune do not make API requests.
+.PP
+Running
+.B chibi
+without arguments displays the command help. Use
+.B --help
+after any command to see its flags and arguments.
+.SH LOCAL WORKFLOW
+.IP "1." 4
+Configure an AniList OAuth application and run
+.BR "chibi auth login" .
+.IP "2." 4
+Run
+.B chibi pull
+to download both anime and manga lists. The default user is the authenticated AniList viewer; use
+.B --user
+to pull another public user's list.
+.IP "3." 4
+Browse with
+.BR "chibi ls" ,
+or stage edits with
+.B chibi update
+or
+.BR "chibi list set" .
+Edits remain local.
+.IP "4." 4
+Review pending edits with
+.B chibi diff
+and inspect the pending count and last pull time with
+.BR "chibi status" .
+.IP "5." 4
+Run
+.B chibi push
+to send staged edits, or
+.B chibi sync
+to push them and then download fresh lists.
+.PP
+.B chibi pull
+refuses to replace a state that has staged edits. Push, sync, or discard the pending edits first. A failed push leaves staged edits available for retry. Sync does not start its pull if pushing fails.
+.SH COMMANDS
+.TP
+.B auth login
+Prints AniList's authorization URL, then prompts for the authorization code or the redirected URL. Chibi exchanges the code and saves the token in the user configuration.
+.TP
+.B auth logout
+Removes the saved access token from the user configuration.
+.TP
+.B auth status
+Reports whether an access token is configured; it does not validate the token against AniList.
+.TP
+.B media search
+.I TERM
+Searches AniList for anime by default. Use
+.B --type MANGA
+to search manga. Alias:
+.BR "media find" .
+The result limit defaults to 10 and must be between 1 and 50. Use
+.B --json
+to print the raw response as JSON.
+.TP
+.B media show
+.I ID
+Fetches and displays detailed anime information by default. Use
+.B --type MANGA
+for manga. Alias:
+.BR "media info" .
+Use
+.B --json
+to print the raw response as JSON.
+.TP
+.B list show
+Displays filtered entries from the local cache. Aliases:
+.BR "list view" ,
+.BR "list ls" .
+.TP
+.B ls
+Displays the cached anime list with status CURRENT by default. Aliases:
+.BR watch ,
+.BR watching .
+.TP
+.B list set
+.I ID-OR-TITLE...
+Stages changes for a cached entry, or creates a local entry when an unknown numeric ID is supplied with
+.B --status.
+Aliases:
+.BR "list edit" ,
+.BR "list stage" .
+.TP
+.B update
+.I ID-OR-TITLE...
+Shortcut for
+.BR "list set" .
+Alias:
+.BR up .
+.TP
+.B pull
+Downloads the authenticated user's anime and manga entries. Use
+.B --user NAME
+to specify a username. Alias:
+.BR fetch .
+Pending staged edits prevent pull from overwriting the local state.
+.TP
+.B status
+Shows the state database path, number of pending changes, and time of the last pull.
+.TP
+.B diff
+Shows staged values next to saved pre-edit values. Alias:
+.BR changes .
+Entries from older JSON state without saved originals are identified as having unavailable original values.
+.TP
+.B push
+Sends each staged entry to AniList. Requires authentication. Requests are spaced to reduce the chance of hitting AniList's rate limit. If a request fails, the remaining changes stay staged for retry.
+Alias:
+.BR publish .
+.TP
+.B sync
+Pushes staged changes and then downloads the authenticated user's lists. If push fails, pull is skipped.
+Alias:
+.BR refresh .
+.TP
+.B prune
+Discards staged changes. When original values are available, the cached entries are restored. For older staged changes with no saved original, the pending edits are cleared and Chibi recommends pulling again to refresh the cache. Aliases:
+.BR discard ,
+.BR reset .
+.TP
+.B query
+.I GRAPHQL-DOCUMENT
+Sends an arbitrary GraphQL query to AniList. Alias:
+.BR gql .
+Use
+.B --vars JSON
+to pass variables as a JSON object. Use
+.B --mutate
+to mark the request as a mutation; the document must begin with the GraphQL
+.B mutation
+keyword. The command prints the returned data as indented JSON.
+.TP
+.B config
+Displays the active primary theme color and configuration paths. An optional
+.I COLOR
+argument sets the primary color in the current directory's
+.I theme.toml
+file.
+.TP
+.B man
+Prints this manual in roff format. Use
+.B --output PATH
+to write it to a file.
+.TP
+.B completion
+.I SHELL
+Prints a shell completion script for
+.BR bash ,
+.BR zsh ,
+or
+.BR fish .
+.SH LIST DISPLAY OPTIONS
+These options are accepted by
+.B chibi ls
+and
+.BR "chibi list show" .
+.TP
+.B --type, -t, --kind TYPE
+Media type:
+.B ANIME
+or
+.BR MANGA .
+The default is
+.BR ANIME .
+Enum values accept uppercase or lowercase.
+.TP
+.B --status, -s, --state STATUS
+Filter by
+.BR CURRENT ,
+.BR PLANNING ,
+.BR COMPLETED ,
+.BR DROPPED ,
+.BR PAUSED ,
+or
+.BR REPEATING .
+The default is
+.BR CURRENT .
+.B ALL
+disables status filtering.
+.TP
+.B --search, -q, --title TEXT
+Fuzzy-matches titles locally and tolerates minor spelling differences. With the default sort, closer matches appear first.
+.TP
+.B --min-score, -m SCORE
+Include entries with a score at least this value.
+.TP
+.B --max-score, -M SCORE
+Include entries with a score no greater than this value. Score bounds must be from 0 to 100, and the minimum cannot exceed the maximum.
+.TP
+.B --min-progress, -p COUNT
+Include entries whose episode or chapter progress is at least
+.IR COUNT .
+.TP
+.B --max-progress, -P COUNT
+Include entries whose episode or chapter progress is at most
+.IR COUNT .
+Progress bounds cannot be negative, and the minimum cannot exceed the maximum.
+.TP
+.B --sort, -o, --order ORDER
+Sort by
+.BR DEFAULT ,
+.BR TITLE ,
+.BR PROGRESS ,
+.BR SCORE ,
+or
+.BR NEXT_EPISODE .
+With a search term and DEFAULT order, results are ranked by title match.
+.TP
+.B --limit, -n, --count COUNT
+Maximum number of results. Zero (the default) means no limit.
+.TP
+.B --json, -j, --raw
+Print the cached list as JSON instead of the styled display.
+.SH MEDIA OPTIONS
+These options are accepted by
+.B chibi media search
+and
+.BR "chibi media show" .
+.TP
+.B --type, -t, --kind TYPE
+Choose
+.B ANIME
+or
+.BR MANGA .
+The default is
+.BR ANIME .
+Values accept uppercase or lowercase.
+.TP
+.B --limit COUNT
+Maximum search results for
+.BR "media search" .
+The default is 10; the range is 1 through 50. This flag is not used by
+.BR "media show" .
+.TP
+.B --json, -j, --raw
+Print the raw AniList response as indented JSON rather than the styled search results or details.
+.SH LIST UPDATE OPTIONS
+These options are accepted by
+.B chibi update,
+.B chibi up
+and
+.BR "chibi list set" .
+.TP
+.B ID-OR-TITLE...
+A positive AniList media ID or a title in the selected type's local cache. Titles can be typed as multiple unquoted words. Title lookup is fuzzy; ambiguous title matches require an ID. For title matching, the item must already be cached.
+.TP
+.B --status, -s, --state STATUS
+Set the AniList list status. Existing entries keep their current status when this flag is omitted. A status is required when adding an unknown numeric ID.
+.TP
+.B --progress, -p COUNT
+Set progress to this absolute episode or chapter count. It does not mean "add this many."
+.TP
+.B --increment, -i, --one
+Add exactly one to the cached progress. This is useful after watching one episode or reading one chapter. The entry must be cached, this option cannot be combined with
+.BR --progress ,
+and progress cannot advance past a known total.
+.TP
+.B --score, -r SCORE, --rating SCORE
+Set the score from 0 to 100.
+.TP
+.B --notes, -n TEXT, --note TEXT
+Set notes. Pass an empty string to clear them.
+.TP
+.B --type, -t, --kind TYPE
+Select
+.B ANIME
+or
+.BR MANGA .
+The default is
+.BR ANIME .
+Type values accept uppercase or lowercase.
+.PP
+At least one field must be supplied. Absolute progress must be nonnegative; scores must be from 0 to 100. Existing status, progress, score, and notes are retained when their corresponding options are omitted. The title or ID and selected media type determine which local entry is staged.
+.SH API BEHAVIOR
+GraphQL requests use AniList's public endpoint over HTTPS. The client spaces requests by at least 2.1 seconds and reports the server's Retry-After value when a rate-limit error occurs; if the server omits Retry-After, the message recommends waiting 60 seconds. Network commands include auth login, media search/show, query, pull, push, and sync. Local list display, update staging, diff, status, prune, and config do not make API requests. Pull and push require an access token; public media search/show and query can run without one.
+.SH STORAGE
+Configuration is stored in the operating system's user configuration directory under
+.IR chibi .
+On Linux this is usually
+.IR ~/.config/chibi/ .
+The SQLite state database is
+.IR state.db .
+It contains the last downloaded anime and manga lists, staged changes, and saved pre-edit values used by diff and prune. The database is created with private file permissions and indexed for media ID, title, and list status lookups.
+.PP
+If a legacy
+.I state.json
+file is found beside the database, Chibi imports it into SQLite on first use and leaves the JSON file untouched as a backup. Legacy staged changes may lack saved originals; prune clears those pending changes and recommends a new pull to refresh their cached values.
+.SH CONFIGURATION AND THEMES
+OAuth settings and the access token are stored in
+.IR config.toml .
+Set
+.B client_id
+and
+.B client_secret
+to values from your AniList OAuth application. The registered redirect URI must be
+.BR https://anilist.co/api/v2/oauth/pin .
+The token is saved with private file permissions.
+.PP
+Theme colors are read from
+.I theme.toml
+in the current working directory when present; otherwise Chibi reads
+.I theme.toml
+from the user configuration directory. Recognized keys are
+.BR primary ,
+.BR success ,
+.BR warning ,
+.BR error ,
+.BR table_header ,
+.BR table_id ,
+.BR table_format ,
+.BR table_metric ,
+.BR table_repeating ,
+.BR key_text ,
+.BR value_text ,
+and
+.BR spinner .
+The project ships a sample
+.I theme.toml
+with semantic color keys for status colors, table headers, IDs, metrics, detail labels and values, and spinners. Colors are TOML strings containing terminal color values such as hex values. The
+.B config COLOR
+shortcut changes the primary color in a local theme file.
+.SH EXAMPLES
+.nf
+chibi                         # show help
+chibi auth login              # authorize and save a token
+chibi pull                    # download your lists
+chibi ls                      # show currently watching anime
+chibi ls --type manga --status all --sort score
+chibi ls --search "blue box" --min-progress 3
+chibi update -i The Daily     # add one episode to a cached title
+chibi update 12345 --progress 8
+chibi list set "Blue Box" --score 85 --notes "read next volume"
+chibi diff                    # inspect staged field changes
+chibi prune                   # discard staged changes
+chibi push                    # send changes to AniList
+chibi sync                    # push, then refresh local lists
+chibi media search "Frieren" --type anime
+chibi media show 154587 --type anime
+chibi query 'query { Viewer { name } }'
+chibi completion bash > chibi.bash
+chibi man --output chibi.1
+.fi
+.SH EXIT STATUS
+The command returns status 0 on success. Parsing, validation, local storage, authentication, network, GraphQL, and AniList errors are printed to standard error and return a nonzero status.
+.SH SEE ALSO
+.BR https://anilist.co/ ,
+.BR https://github.com/CosmicPredator/chibi-cli
+`

@@ -90,6 +90,8 @@ On Windows, use `go build -buildvcs=false -o chibi.exe ./cmd/chibi` and run `./c
 
 By default, Chibi stores local data in your OS config directory under `chibi`.
 
+Anime, manga, and staged changes are stored in `state.db`, a SQLite database. If an older `state.json` exists, Chibi imports it into SQLite on first use and leaves the JSON file untouched as a backup.
+
 You can override this path with environment variables:
 
 - `CHIBI_DATA_PATH` (preferred)

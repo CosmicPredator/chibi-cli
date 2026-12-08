@@ -28,6 +28,7 @@ type CLI struct {
 	Query      QueryCmd      `cmd:"" aliases:"gql" help:"Run a custom AniList GraphQL query or mutation"`
 	Media      MediaCmd      `cmd:"" help:"Search for anime and manga or inspect a title"`
 	List       ListCmd       `cmd:"" help:"View cached entries and stage list changes"`
+	Update     ListSetCmd    `cmd:"" aliases:"up" help:"Stage a list update by ID or cached title"`
 	Ls         ListShowCmd   `cmd:"" aliases:"watch,watching" help:"Show cached list entries (defaults to currently watching anime)"`
 	Pull       PullCmd       `cmd:"" aliases:"fetch" help:"Download your AniList entries into local state"`
 	Status     StatusCmd     `cmd:"" help:"Show local state and pending changes"`
@@ -73,12 +74,13 @@ type ListCmd struct {
 	Show ListShowCmd `cmd:"" aliases:"ls,view" help:"Show cached entries with filters"`
 }
 type ListSetCmd struct {
-	Target   string     `arg:"" name:"ID-OR-TITLE" help:"AniList media ID or a title in your cached list"`
-	Status   ListStatus `required:"" enum:"CURRENT,PLANNING,COMPLETED,DROPPED,PAUSED,REPEATING,current,planning,completed,dropped,paused,repeating" short:"s" aliases:"state"`
-	Progress *int       `short:"p" aliases:"episode" help:"Episode or chapter progress"`
-	Score    *float64   `short:"r" aliases:"rating"`
-	Notes    *string    `short:"n" aliases:"note"`
-	Type     MediaType  `default:"ANIME" enum:"ANIME,MANGA,anime,manga" short:"t" aliases:"kind"`
+	Target    []string    `arg:"" name:"ID-OR-TITLE" help:"AniList media ID or title in your cached list (multiple words accepted)"`
+	Status    *ListStatus `enum:"CURRENT,PLANNING,COMPLETED,DROPPED,PAUSED,REPEATING,current,planning,completed,dropped,paused,repeating" short:"s" aliases:"state" help:"Set list status (leave unset to keep the current status)"`
+	Progress  *int        `short:"p" aliases:"episode" help:"Set episode or chapter progress to this absolute value"`
+	Increment bool        `short:"i" aliases:"one" help:"Increase cached episode or chapter progress by one"`
+	Score     *float64    `short:"r" aliases:"rating"`
+	Notes     *string     `short:"n" aliases:"note"`
+	Type      MediaType   `default:"ANIME" enum:"ANIME,MANGA,anime,manga" short:"t" aliases:"kind"`
 }
 type ListShowCmd struct {
 	Type        MediaType  `default:"ANIME" enum:"ANIME,MANGA,anime,manga" short:"t" aliases:"kind" help:"List anime or manga (case-insensitive)"`

@@ -17,10 +17,13 @@ import (
 )
 
 func Main() {
+	if len(os.Args) == 1 {
+		os.Args = append(os.Args, "--help")
+	}
 	var cli CLI
 	ctx := kong.Parse(&cli,
 		kong.Name("chibi"),
-		kong.Description("A local-first AniList client."),
+		kong.Description("Chibi - Git but for your anime lists. A lightweight anime & manga tracker CLI app powered by AniList."),
 		kong.Help(helpPrinter()),
 		kong.ConfigureHelp(kong.HelpOptions{Compact: true, WrapUpperBound: 100}),
 	)
@@ -89,6 +92,8 @@ func Run(ctx *kong.Context, cli *CLI) error {
 		return showList(paths.StateFile, cli.Ls, palette)
 	case "list set":
 		return stageListEdit(paths.StateFile, cli.List.Set, palette)
+	case "update", "up":
+		return stageListEdit(paths.StateFile, cli.Update, palette)
 	case "pull":
 		return pull(client, paths.StateFile, cli.Pull, palette)
 	case "status":

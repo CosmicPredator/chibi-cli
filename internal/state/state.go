@@ -1,13 +1,7 @@
 package state
 
 import (
-	"encoding/json"
-	"errors"
-	"fmt"
-	"os"
 	"time"
-
-	"github.com/CosmicPredator/chibi/internal/config"
 )
 
 type Store struct {
@@ -32,29 +26,6 @@ type Entry struct {
 	Score       float64 `json:"score"`
 	Notes       string  `json:"notes,omitempty"`
 	Deleted     bool    `json:"deleted,omitempty"`
-}
-
-func Load(path string) (Store, error) {
-	var store Store
-	data, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return store, fmt.Errorf("no local state; run chibi pull first: %w", os.ErrNotExist)
-	}
-	if err != nil {
-		return store, err
-	}
-	if err := json.Unmarshal(data, &store); err != nil {
-		return store, fmt.Errorf("read local state: %w", err)
-	}
-	return store, nil
-}
-
-func Save(path string, store Store) error {
-	data, err := json.MarshalIndent(store, "", "  ")
-	if err != nil {
-		return err
-	}
-	return config.AtomicWrite(path, data, 0600)
 }
 
 func Entries(store *Store, mediaType string) []Entry {
