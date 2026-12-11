@@ -49,6 +49,9 @@ Do not commit the locally built `chibi` binary. It is ignored by `.gitignore`. K
   ```
 
 - Keep shell completions in `internal/app/docs.go` aligned with command and flag changes. Update `README.md` when its build steps, public workflows, storage behavior, or supported features change.
+- Keep `chibi mcp` and its MCP tools, resources, and prompts documented in the README and generated manual. MCP runs on stdio: reserve stdout for protocol messages, keep terminal formatting/spinners out of MCP handlers, and reuse the configured SQLite state and `internal/anilist.Client`.
+- Treat MCP write tools as explicit APIs: separate local staging from remote push/sync, return structured outputs, never expose credentials, and preserve the same pull/prune safeguards as CLI workflows. Route every AniList request through the paced client.
+- The VitePress documentation site lives under `docs/`. Use Node.js 22 or later, `cd docs && npm ci`, `npm run docs:dev` for local work, and `npm run docs:build` to verify production output. Keep the site content aligned with current CLI behavior; Cloudflare Pages uses `docs` as its root and `.vitepress/dist` as the output directory.
 - Kong's automatic help is customized in `internal/app/help.go`. Keep help descriptions concise and update command tags when adding or renaming commands.
 
 ## State and database requirements

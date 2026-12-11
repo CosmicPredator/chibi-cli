@@ -4,6 +4,9 @@
 /bin/
 /build/
 /dist/
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
 *.exe
 *.dll
 *.so

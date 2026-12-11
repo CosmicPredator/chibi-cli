@@ -24,7 +24,7 @@ func Main() {
 	var cli CLI
 	ctx := kong.Parse(&cli,
 		kong.Name("chibi"),
-		kong.Description("Chibi - Git but for your anime lists. A lightweight anime & manga tracker CLI app powered by AniList."),
+		kong.Description("Chibi - Git but for your anime lists. A lightweight anime & manga tracker CLI app powered by AniList. Agent ready."),
 		kong.Help(helpPrinter()),
 		kong.ConfigureHelp(kong.HelpOptions{Compact: true, WrapUpperBound: 100}),
 	)
@@ -129,6 +129,8 @@ func Run(ctx *kong.Context, cli *CLI) error {
 		return writeMan(cli.Man.Output)
 	case "completion":
 		return completion(cli.Completion.Shell)
+	case "mcp":
+		return runMCP(paths.StateFile, cfg, client)
 	default:
 		return fmt.Errorf("unsupported command %q", command)
 	}

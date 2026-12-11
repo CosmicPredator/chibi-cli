@@ -53,6 +53,7 @@ type CLI struct {
 	Config     ConfigCmd     `cmd:"" help:"View or configure terminal theme colors"`
 	Man        ManCmd        `cmd:"" help:"Print or write the chibi manual"`
 	Completion CompletionCmd `cmd:"" help:"Generate shell completion scripts"`
+	MCP        MCPCmd        `cmd:"" help:"Start the agent-ready MCP server over stdio"`
 }
 
 // AuthCmd groups commands for managing the AniList session.
@@ -164,3 +165,6 @@ type ManCmd struct {
 type CompletionCmd struct {
 	Shell string `arg:"" enum:"bash,zsh,fish"`
 }
+
+// MCPCmd starts the Model Context Protocol server over standard input/output.
+type MCPCmd struct{}

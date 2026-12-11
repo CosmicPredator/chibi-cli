@@ -21,7 +21,7 @@ func completion(shell string) error {
 	case "bash":
 		fmt.Print(`_chibi(){
   local cur="${COMP_WORDS[COMP_CWORD]}" prev="${COMP_WORDS[COMP_CWORD-1]}"
-  local root='auth query gql media list ls watch watching pull fetch status diff changes update up push publish sync refresh prune discard reset config man completion'
+  local root='auth query gql media list ls watch watching pull fetch status diff changes update up push publish sync refresh prune discard reset config man completion mcp'
   local auth='login logout status' media='search find show info' list='show view ls set edit stage' shells='bash zsh fish'
   local filters='--type --kind -t --status --state -s --search --title -q --min-score -m --max-score -M --min-progress -p --max-progress -P --sort --order -o --limit --count -n'
   if [[ $COMP_CWORD -eq 1 ]]; then COMPREPLY=( $(compgen -W "$root" -- "$cur") ); return; fi
@@ -45,12 +45,12 @@ func completion(shell string) error {
 `)
 	case "zsh":
 		fmt.Print(`#compdef chibi
-_arguments '1:command:((auth\\:Authentication query\\:GraphQL gql\\:GraphQL media\\:Media list\\:Local-list ls\\:List watch\\:Watch watching\\:Watching pull\\:Download fetch\\:Fetch status\\:Status diff\\:Changes changes\\:Changes update\\:Update up\\:Update push\\:Push publish\\:Publish sync\\:Sync refresh\\:Refresh prune\\:Prune discard\\:Discard reset\\:Reset config\\:Theme man\\:Manual completion\\:Completions))' \\
+_arguments '1:command:((auth\\:Authentication query\\:GraphQL gql\\:GraphQL media\\:Media list\\:Local-list ls\\:List watch\\:Watch watching\\:Watching pull\\:Download fetch\\:Fetch status\\:Status diff\\:Changes changes\\:Changes update\\:Update up\\:Update push\\:Push publish\\:Publish sync\\:Sync refresh\\:Refresh prune\\:Prune discard\\:Discard reset\\:Reset config\\:Theme man\\:Manual completion\\:Completions mcp\\:MCP-server))' \\
   '2:subcommand:((login logout status search show set bash zsh fish))' \\
   '*:arguments:_files'
 `)
 	case "fish":
-		fmt.Print(`complete -c chibi -f -n '__fish_use_subcommand' -a 'auth query gql media list ls watch watching pull fetch status diff changes update up push publish sync refresh prune discard reset config man completion'
+		fmt.Print(`complete -c chibi -f -n '__fish_use_subcommand' -a 'auth query gql media list ls watch watching pull fetch status diff changes update up push publish sync refresh prune discard reset config man completion mcp'
 complete -c chibi -f -n '__fish_seen_subcommand_from auth' -a 'login logout status'
 complete -c chibi -f -n '__fish_seen_subcommand_from media' -a 'search find show info'
 complete -c chibi -f -n '__fish_seen_subcommand_from list' -a 'show view ls set edit stage'

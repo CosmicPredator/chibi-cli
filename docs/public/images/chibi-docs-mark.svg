@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Chibi">
+  <defs>
+    <linearGradient id="a" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c9b3ff"/>
+      <stop offset="1" stop-color="#86e7ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="14" fill="#211b35" stroke="#8060df" stroke-opacity=".5"/>
+  <path d="M31.8 15.8a14 14 0 1 0 0 16.4l-5-3.2a8 8 0 1 1 0-10l5-3.2Z" fill="url(#a)"/>
+  <circle cx="34.5" cy="24" r="3.5" fill="#ffadd3"/>
+</svg>

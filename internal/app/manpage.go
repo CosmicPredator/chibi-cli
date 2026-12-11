@@ -176,6 +176,11 @@ Prints a shell completion script for
 .BR zsh ,
 or
 .BR fish .
+.TP
+.B mcp
+Starts Chibi's Model Context Protocol server over standard input and output for an MCP-compatible agent. The stream is reserved for protocol messages; the server does not print styled CLI output. It reuses the configured access token and SQLite database. It exposes cached list and change tools, local staging and prune operations, explicit pull/push/sync and GraphQL tools, JSON resources for state/lists/changes, and prompts for progress updates and reviewed syncing. Remote tools require authentication. AniList calls use the same paced client as the CLI.
+.PP
+MCP writes are direct tool operations. Clients should inspect changes before push or sync when user review is required. Pull refuses to overwrite staged changes; push clears them only after every mutation succeeds.
 .SH LIST DISPLAY OPTIONS
 These options are accepted by
 .B chibi ls
@@ -299,7 +304,7 @@ Type values accept uppercase or lowercase.
 .PP
 At least one field must be supplied. Absolute progress must be nonnegative; scores must be from 0 to 100. Existing status, progress, score, and notes are retained when their corresponding options are omitted. The title or ID and selected media type determine which local entry is staged.
 .SH API BEHAVIOR
-GraphQL requests use AniList's public endpoint over HTTPS. The client spaces requests by at least 2.1 seconds and reports the server's Retry-After value when a rate-limit error occurs; if the server omits Retry-After, the message recommends waiting 60 seconds. Network commands include auth login, media search/show, query, pull, push, and sync. Local list display, update staging, diff, status, prune, and config do not make API requests. Pull and push require an access token; public media search/show and query can run without one.
+GraphQL requests use AniList's public endpoint over HTTPS. The client spaces requests by at least 2.1 seconds and reports the server's Retry-After value when a rate-limit error occurs; if the server omits Retry-After, the message recommends waiting 60 seconds. Network commands include auth login, media search/show, query, pull, push, sync, and MCP operations that call AniList. Local list display, update staging, diff, status, prune, and config do not make API requests. Pull and push require an access token; public media search/show and query can run without one.
 .SH STORAGE
 Configuration is stored in the operating system's user configuration directory under
 .IR chibi .
@@ -365,6 +370,7 @@ chibi media search "Frieren" --type anime
 chibi media show 154587 --type anime
 chibi query 'query { Viewer { name } }'
 chibi completion bash > chibi.bash
+chibi mcp                     # serve tools, resources, and prompts over stdio
 chibi man --output chibi.1
 .fi
 .SH EXIT STATUS

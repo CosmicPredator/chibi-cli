@@ -7,7 +7,7 @@
 
 <div align="center">
   <h1>Chibi for AniList</h1>
-  <h2>A lightweight anime &amp; manga tracker CLI app powered by AniList</h2>
+  <h2>A lightweight anime &amp; manga tracker CLI app powered by AniList. Agent ready.</h2>
 
   <a href="https://snapcraft.io/chibi">
     <img alt="Get it from the Snap Store" src="https://snapcraft.io/en/dark/install.svg" />
@@ -32,6 +32,7 @@
 - 🗔 Supports most terminals and shells.
 - 🔄 Changes are synced directly with AniList. No local saving BS.
 - 🚀 Faster by design.
+- 🤖 Agent ready through an MCP server with tools, resources, and reusable prompts.
 
 ## Getting Started
 
@@ -86,57 +87,37 @@ go build -buildvcs=false -o chibi ./cmd/chibi
 
 On Windows, use `go build -buildvcs=false -o chibi.exe ./cmd/chibi` and run `./chibi.exe --help`.
 
-### Custom Data Directory
+### Local Data
 
-By default, Chibi stores local data in your OS config directory under `chibi`.
-
-Anime, manga, and staged changes are stored in `state.db`, a SQLite database. If an older `state.json` exists, Chibi imports it into SQLite on first use and leaves the JSON file untouched as a backup.
-
-You can override this path with environment variables:
-
-- `CHIBI_DATA_PATH` (preferred)
-- `CHIBI_PATH` (legacy fallback)
-
-Examples:
-
-```bash
-export CHIBI_DATA_PATH="$HOME/.local/share/chibi"
-chibi login
-```
-
-```powershell
-$env:CHIBI_DATA_PATH = "D:\apps\chibi-data"
-chibi login
-```
+By default, Chibi stores its config and local data in your OS user config directory under `chibi`. Anime, manga, and staged changes live in `state.db`, a SQLite database. If an older `state.json` exists beside the database, Chibi imports it into SQLite on first use and leaves the JSON file untouched as a backup. See the [configuration guide](https://chibi-cli.pages.dev/guide/configuration) for platform paths.
 
 ### Themes
 
-Chibi loads themes from `DATA_DIR/themes` using TOML files.
+Chibi reads `theme.toml` from the current directory when present; otherwise it reads the theme from the user config directory. Run `chibi config` to view the active primary color and config paths, or `chibi config "#9B7AE8"` to set the primary color in the current directory's theme file. See the [configuration guide](https://chibi-cli.pages.dev/guide/configuration) for all theme keys.
 
-`DATA_DIR` is resolved the same way as local config storage:
+### MCP server
 
-- `CHIBI_DATA_PATH` (preferred)
-- `CHIBI_PATH` (legacy fallback)
-- OS config directory fallback
+Chibi can serve its local AniList state and list operations to MCP-compatible agents over standard input and output:
 
-- Show active theme and available themes:
-  ```bash
-  chibi theme
-  ```
-- Persist a theme:
-  ```bash
-  chibi theme nord
-  ```
-- Temporarily override via environment variable:
-  ```bash
-  CHIBI_THEME=sunset chibi profile
-  ```
+```bash
+chibi mcp
+```
 
-Each theme file in `DATA_DIR/themes/*.toml` should include all color keys. Example themes are available in the repository `themes/` directory.
+The server reuses Chibi's existing config, access token, and SQLite database. Run `chibi auth login` in a terminal before connecting if remote AniList operations are needed. MCP tools can stage and prune local changes, and can explicitly pull, push, sync, or run GraphQL operations. The server emits only MCP protocol messages on stdout; diagnostics are kept off the protocol stream.
 
 ## Documentation
 
-You can check the docs [here](https://chibi-cli.pages.dev/).
+You can check the docs [here](https://chibi-cli.pages.dev/). The VitePress source is in `docs/`.
+
+To work on the documentation site, install Node.js 22 or later, then run:
+
+```bash
+cd docs
+npm ci
+npm run docs:dev
+```
+
+Build the production site with `npm run docs:build`; the output is `docs/.vitepress/dist`. Cloudflare Pages should use `docs` as its root directory, `npm run docs:build` as its build command, and `.vitepress/dist` as its output directory.
 
 ## Contributing
 

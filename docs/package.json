@@ -1,0 +1,17 @@
+{
+  "name": "chibi-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev .",
+    "docs:build": "vitepress build .",
+    "docs:preview": "vitepress preview ."
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  },
+  "overrides": {
+    "esbuild": "0.25.12",
+    "vite": "6.4.6"
+  }
+}
