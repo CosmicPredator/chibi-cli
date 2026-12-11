@@ -6,14 +6,14 @@ Only commands that need your account require an access token. Public media searc
 
 1. Create an application in AniList's developer settings.
 2. Set its redirect URL to `https://anilist.co/api/v2/oauth/pin`.
-3. Put the application's client ID and client secret in Chibi's `config.toml`:
+3. Release builds include Chibi's configured OAuth client ID and client secret. These are compiled into the executable and can be extracted, so treat the client secret as public. Source builds default to empty credentials; provide your own in Chibi's `config.toml` when building from source:
 
    ```toml
    client_id = "YOUR_CLIENT_ID"
    client_secret = "YOUR_CLIENT_SECRET"
    ```
 
-Chibi does not ship with shared credentials. Keep your secret and access token private.
+Values in `config.toml` override the release defaults. Keep your access token private.
 
 ## Sign in
 

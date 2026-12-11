@@ -13,7 +13,7 @@ export default defineConfig({
     ['meta', { property: 'og:description', content: 'Git but for your anime lists. Agent ready.' }],
   ],
   themeConfig: {
-    logo: '/images/chibi-docs-mark.svg',
+    logo: '',
     siteTitle: 'Chibi',
     search: { provider: 'local' },
     nav: [

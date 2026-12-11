@@ -1,6 +1,8 @@
 // Package app defines Chibi's CLI, terminal help, and command workflows.
 package app
 
+import "github.com/alecthomas/kong"
+
 // The command structs are kept separate from command behavior so Kong's CLI
 // shape stays easy to scan as AniList features are added.
 // MediaType selects the AniList media collection used by a command.
@@ -38,22 +40,23 @@ const (
 
 // CLI is the root Kong command tree for Chibi.
 type CLI struct {
-	Auth       AuthCmd       `cmd:"" help:"Sign in to AniList and manage your session"`
-	Query      QueryCmd      `cmd:"" aliases:"gql" help:"Run a custom AniList GraphQL query or mutation"`
-	Media      MediaCmd      `cmd:"" help:"Search for anime and manga or inspect a title"`
-	List       ListCmd       `cmd:"" help:"View cached entries and stage list changes"`
-	Update     ListSetCmd    `cmd:"" aliases:"up" help:"Stage a list update by ID or cached title"`
-	Ls         ListShowCmd   `cmd:"" aliases:"watch,watching" help:"Show cached list entries (defaults to currently watching anime)"`
-	Pull       PullCmd       `cmd:"" aliases:"fetch" help:"Download your AniList entries into local state"`
-	Status     StatusCmd     `cmd:"" help:"Show local state and pending changes"`
-	Diff       DiffCmd       `cmd:"" aliases:"changes" help:"View staged local changes"`
-	Push       PushCmd       `cmd:"" aliases:"publish" help:"Apply staged changes to AniList"`
-	Sync       SyncCmd       `cmd:"" aliases:"refresh" help:"Push staged changes, then download fresh state"`
-	Prune      PruneCmd      `cmd:"" aliases:"discard,reset" help:"Discard staged local changes and restore the saved entries"`
-	Config     ConfigCmd     `cmd:"" help:"View or configure terminal theme colors"`
-	Man        ManCmd        `cmd:"" help:"Print or write the chibi manual"`
-	Completion CompletionCmd `cmd:"" help:"Generate shell completion scripts"`
-	MCP        MCPCmd        `cmd:"" help:"Start the agent-ready MCP server over stdio"`
+	Version    kong.VersionFlag `help:"Print version information and quit"`
+	Auth       AuthCmd          `cmd:"" help:"Sign in to AniList and manage your session"`
+	Query      QueryCmd         `cmd:"" aliases:"gql" help:"Run a custom AniList GraphQL query or mutation"`
+	Media      MediaCmd         `cmd:"" help:"Search for anime and manga or inspect a title"`
+	List       ListCmd          `cmd:"" help:"View cached entries and stage list changes"`
+	Update     ListSetCmd       `cmd:"" aliases:"up" help:"Stage a list update by ID or cached title"`
+	Ls         ListShowCmd      `cmd:"" aliases:"watch,watching" help:"Show cached list entries (defaults to currently watching anime)"`
+	Pull       PullCmd          `cmd:"" aliases:"fetch" help:"Download your AniList entries into local state"`
+	Status     StatusCmd        `cmd:"" help:"Show local state and pending changes"`
+	Diff       DiffCmd          `cmd:"" aliases:"changes" help:"View staged local changes"`
+	Push       PushCmd          `cmd:"" aliases:"publish" help:"Apply staged changes to AniList"`
+	Sync       SyncCmd          `cmd:"" aliases:"refresh" help:"Push staged changes, then download fresh state"`
+	Prune      PruneCmd         `cmd:"" aliases:"discard,reset" help:"Discard staged local changes and restore the saved entries"`
+	Config     ConfigCmd        `cmd:"" help:"View or configure terminal theme colors"`
+	Man        ManCmd           `cmd:"" help:"Print or write the chibi manual"`
+	Completion CompletionCmd    `cmd:"" help:"Generate shell completion scripts"`
+	MCP        MCPCmd           `cmd:"" help:"Start the agent-ready MCP server over stdio"`
 }
 
 // AuthCmd groups commands for managing the AniList session.

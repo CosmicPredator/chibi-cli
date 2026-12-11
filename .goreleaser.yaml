@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: chibi
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: chibi
+    main: ./cmd/chibi
+    binary: chibi
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-buildvcs=false]
+    ldflags:
+      - -s -w -X github.com/CosmicPredator/chibi/internal/version.Version={{ .Tag }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+    files:
+      - README.md
+      - theme.toml
+      - man/chibi.1
+
+checksum:
+  name_template: checksums.txt
+
+nfpms:
+  - id: chibi-linux
+    package_name: chibi
+    ids: [chibi]
+    formats: [deb, rpm]
+    vendor: Cosmic Predator
+    homepage: https://github.com/CosmicPredator/chibi-cli
+    maintainer: Cosmic Predator <cosmicpredator@users.noreply.github.com>
+    description: Git but for your anime lists. A lightweight AniList anime and manga tracker CLI.
+    license: GPL-3.0-only
+    bindir: /usr/bin
+    section: utils
+    contents:
+      - src: man/chibi.1
+        dst: /usr/share/man/man1/chibi.1
+        file_info:
+          mode: 0644
+
+release:
+  github:
+    owner: CosmicPredator
+    name: chibi-cli
+  mode: append
+
+aurs:
+  - name: chibi-cli-bin
+    ids: [chibi]
+    homepage: https://chibi-cli.pages.dev/
+    description: Chibi for AniList, an agent ready anime and manga tracker CLI.
+    maintainers:
+      - Cosmic Predator <cosmicpredator@proton.me>
+    license: GPL-3.0-only
+    private_key: "{{ .Env.AUR_KEY }}"
+    git_url: ssh://aur@aur.archlinux.org/chibi-cli-bin.git
+    skip_upload: auto
+    provides: [chibi]
+    conflicts: [chibi, chibi-cli-git]
+    depends: [glibc]
+    package: |-
+      install -Dm755 "./chibi" "${pkgdir}/usr/bin/chibi"
+    disable: '{{ eq .Env.AUR_KEY "" }}'

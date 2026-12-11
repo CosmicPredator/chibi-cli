@@ -8,6 +8,8 @@ chibi \- Git-style local AniList list manager and anime/manga tracker
 .B chibi
 .RI [ command ]
 .br
+.B chibi --version
+.br
 .B chibi list show
 .RI [ options ]
 .br
@@ -27,6 +29,12 @@ Running
 without arguments displays the command help. Use
 .B --help
 after any command to see its flags and arguments.
+.PP
+Use
+.B chibi --version
+to print the version embedded in the binary. Exact release tags print as
+.I vX.Y.Z
+; builds from untagged commits append the short commit hash to the latest reachable version tag.
 .SH LOCAL WORKFLOW
 .IP "1." 4
 Configure an AniList OAuth application and run
@@ -324,7 +332,11 @@ Set
 .B client_id
 and
 .B client_secret
-to values from your AniList OAuth application. The registered redirect URI must be
+to values from your AniList OAuth application. Release builds include the project's
+OAuth credentials as defaults; these are embedded in the executable and can be
+extracted. Values in
+.IR config.toml
+override these defaults. Source builds use empty defaults. The registered redirect URI must be
 .BR https://anilist.co/api/v2/oauth/pin .
 The token is saved with private file permissions.
 .PP

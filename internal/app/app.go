@@ -13,6 +13,7 @@ import (
 	"github.com/CosmicPredator/chibi/internal/config"
 	"github.com/CosmicPredator/chibi/internal/output"
 	"github.com/CosmicPredator/chibi/internal/state"
+	"github.com/CosmicPredator/chibi/internal/version"
 	"github.com/alecthomas/kong"
 )
 
@@ -25,6 +26,7 @@ func Main() {
 	ctx := kong.Parse(&cli,
 		kong.Name("chibi"),
 		kong.Description("Chibi - Git but for your anime lists. A lightweight anime & manga tracker CLI app powered by AniList. Agent ready."),
+		kong.Vars{"version": version.Version},
 		kong.Help(helpPrinter()),
 		kong.ConfigureHelp(kong.HelpOptions{Compact: true, WrapUpperBound: 100}),
 	)

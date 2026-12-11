@@ -8,13 +8,24 @@ tasks:
 
   build:
     desc: Build the Chibi CLI binary
+    vars:
+      CHIBI_VERSION:
+        sh: ./scripts/version.sh
     cmds:
-      - go build -buildvcs=false -o ./chibi ./cmd/chibi
+      - go build -buildvcs=false -ldflags="-X github.com/CosmicPredator/chibi/internal/version.Version={{.CHIBI_VERSION}}" -o ./chibi ./cmd/chibi
 
   run:
     desc: Run Chibi, forwarding arguments after --
     cmds:
-      - go run -buildvcs=false ./cmd/chibi {{.CLI_ARGS}}
+      - go run -buildvcs=false -ldflags="-X github.com/CosmicPredator/chibi/internal/version.Version={{.CHIBI_VERSION}}" ./cmd/chibi {{.CLI_ARGS}}
+    vars:
+      CHIBI_VERSION:
+        sh: ./scripts/version.sh
+
+  version:
+    desc: Print the version that local builds will embed
+    cmds:
+      - ./scripts/version.sh
 
   test:
     desc: Run all Go tests

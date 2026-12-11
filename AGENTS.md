@@ -6,7 +6,7 @@ Chibi is the Golang based local-first AniList CLI. The CLI behavior, local state
 
 1. **All AniList GraphQL goes through `internal/anilist.Client`.** Never bypass its request pacing or rate-limit handling. No parallel requests that skip the shared pacer.
 2. **Never write new state to `state.json`.** Local state is SQLite (`state.db`). `state.json` is read only for one-time legacy migration and must be preserved as a backup.
-3. **Never commit or log secrets.** No access tokens, authorization codes, client secrets, or private notes in source, docs, fixtures, examples, or logs. The default OAuth client ID/secret are intentionally empty.
+3. **Never commit or log credentials.** Never expose access tokens, authorization codes, actual OAuth credentials, AUR keys, or private notes in source, docs, fixtures, or logs. Release builds generate ignored `internal/config/credentials.go` from GitHub secrets using `credentials.go.example`; the embedded OAuth client ID and secret are extractable from public binaries and must be treated as public. Keep placeholders only in the example template.
 4. **CLI changes require doc changes.** Any new or changed command, alias, flag, default, or workflow must update the man page source, shell completions, and (when relevant) the README and `docs/` site. See [Keeping docs in sync](#keeping-docs-in-sync).
 5. **Parameterized SQL only.** Never concatenate user input (titles, notes, search terms) into SQL or GraphQL query text.
 6. **Tests must be hermetic.** Use `t.TempDir()` for SQLite and config files, and stub HTTP clients. Tests must never read or modify a real config directory or state database, and must not hit the network.
@@ -20,12 +20,20 @@ Chibi is the Golang based local-first AniList CLI. The CLI behavior, local state
 - `internal/anilist`: GraphQL HTTP client and request pacing.
 - `internal/auth`: OAuth authorization URL, code parsing, token exchange.
 - `internal/config`: OAuth/theme config, platform config paths, secure file writes.
+- `internal/config/credentials.go.example`: template used to inject OAuth defaults into CI and tagged release binaries. The generated `credentials.go` is ignored.
 - `internal/output`: themed terminal output, responsive layout, JSON display, spinners.
 - `internal/state`: SQLite persistence, schema/indexes, legacy JSON import, local entries, pending edits, saved pre-edit values.
 - `man/chibi.1`: **generated**, checked-in roff manual. Do not hand-edit.
 - `theme.toml`: sample/default semantic color theme.
 - `docs/`: VitePress documentation site.
 - `Taskfile.yml`: root Task workflows for Go, the manual, and VitePress.
+- `.github/workflows/ci.yml` and `.github/workflows/release.yml`: branch validation and tag-based release automation.
+- `.goreleaser.yaml`: cross-platform archives and Linux package configuration.
+- `internal/version`: version string embedded in CLI and MCP server metadata.
+- `scripts/version.sh`: local version derivation.
+- `scripts/generate-credentials.py`: generate ignored OAuth defaults from CI/release secrets.
+- `scripts/publish-aur-git.sh`: update the source-built AUR package on validated branch pushes.
+- `packaging/aur/chibi-cli-git/PKGBUILD`: source-built Arch Linux package following the `v2` branch.
 
 ## Commands
 
@@ -34,6 +42,7 @@ Requires Go 1.23+ and [Task](https://taskfile.dev/installation/). Node.js 22+ is
 ```sh
 task --list
 task build
+task version
 task run -- --help
 task check
 task man
@@ -43,7 +52,7 @@ task docs:build
 task docs:preview
 ```
 
-`task check` runs tests, vet, and the Go build. Run `task docs:install` after checkout or when `docs/package-lock.json` changes. For direct Go commands or environments without Task, use:
+`task build` embeds the nearest reachable version tag and short commit hash for non-tagged builds; exact release tags are embedded unchanged. `task version` previews the value. Direct `go build` commands leave the version as `dev` unless the linker variable is set. `task check` runs tests, vet, and the Go build. Run `task docs:install` after checkout or when `docs/package-lock.json` changes. For direct Go commands or environments without Task, use:
 
 ```sh
 go mod download
@@ -80,6 +89,17 @@ Do not commit the locally built `./chibi` binary (it is gitignored). When depend
 - **README.md**: update when build steps, public workflows, storage behavior, or supported features change.
 - **`docs/` site**: keep aligned with current CLI behavior. Use Node 22+; `cd docs && npm ci`, then `npm run docs:dev` locally and `npm run docs:build` to verify. Cloudflare Pages uses `docs` as root and `.vitepress/dist` as output.
 - For a CLI change, also verify root help and the affected subcommand's help output.
+
+## GitHub Actions and releases
+
+- The active rewrite branch is currently `v2`. CI runs for pull requests targeting `v2`, pushes to `v2`, and manual dispatch. Update these branch filters when the branch changes.
+- CI checks Go formatting, runs `task check`, verifies the generated man page is current, and builds the VitePress documentation.
+- Every validated push to `v2` updates the source-built `chibi-cli-git` AUR package through `scripts/publish-aur-git.sh`, when `AUR_KEY` is configured. The PKGBUILD follows the active `v2` branch in `packaging/aur/chibi-cli-git/`.
+- Version tags matching `v*` trigger the validated GoReleaser release workflow. It builds Linux, macOS, and Windows archives for amd64 and arm64, Linux `.deb` and `.rpm` packages for amd64 and arm64, and SHA-256 checksums. When the `AUR_KEY` repository secret is configured, GoReleaser publishes the prebuilt `chibi-cli-bin` package.
+- CI branch pushes and the release workflow require `ANILIST_CLIENT_ID` and `ANILIST_CLIENT_SECRET` repository secrets. They generate ignored `internal/config/credentials.go` from the template before Go builds. Pull request validation intentionally uses empty source defaults so forked PRs do not need secrets. The generated file must never be printed, committed, or uploaded separately from compiled artifacts.
+- Keep the CLI `--version` output and MCP implementation version sourced from `internal/version.Version`. Exact `vX.Y.Z` release tags embed unchanged. Other commits embed as `<latest reachable version tag>-<short commit hash>` with a `v` prefix (including legacy numeric tags without a prefix), or `v0.0.0-<short hash>` when no numeric version tag is reachable.
+- CI validates GoReleaser configuration with `goreleaser check`. Release archives, Linux packages, checksums, and binary AUR package metadata are configured in `.goreleaser.yaml`.
+- Keep AUR package metadata and build instructions aligned with the Go module path, embedded version variable, install paths, and current release artifacts. Never commit an AUR SSH key; provide it through the `AUR_KEY` GitHub Actions secret.
 
 ## CLI conventions
 

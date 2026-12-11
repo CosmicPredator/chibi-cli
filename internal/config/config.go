@@ -8,16 +8,15 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// Register an AniList OAuth application and set its redirect URL to RedirectURL.
-// Fill these values after creating the app in AniList developer settings.
-const (
-	// DefaultClientID is empty until the user registers an AniList app.
-	DefaultClientID = ""
-	// DefaultClientSecret is empty until the user registers an AniList app.
+// DefaultClientID and DefaultClientSecret are populated by generated release
+// credentials when present; source builds keep them empty by default.
+var (
+	DefaultClientID     = ""
 	DefaultClientSecret = ""
-	// RedirectURL must match the redirect URI registered with AniList.
-	RedirectURL = "https://anilist.co/api/v2/oauth/pin"
 )
+
+// RedirectURL must match the redirect URI registered with AniList.
+const RedirectURL = "https://anilist.co/api/v2/oauth/pin"
 
 // Theme contains the semantic terminal colors used by Chibi's output.
 type Theme struct {

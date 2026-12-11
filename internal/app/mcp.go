@@ -14,6 +14,7 @@ import (
 	"github.com/CosmicPredator/chibi/internal/anilist"
 	"github.com/CosmicPredator/chibi/internal/config"
 	"github.com/CosmicPredator/chibi/internal/state"
+	"github.com/CosmicPredator/chibi/internal/version"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -73,7 +74,7 @@ type mcpAuthOutput struct {
 
 // runMCP creates the Chibi MCP server and runs its stdio transport.
 func runMCP(statePath string, _ config.Config, client *anilist.Client) error {
-	server := mcp.NewServer(&mcp.Implementation{Name: "chibi", Version: "2.0.0"}, &mcp.ServerOptions{
+	server := mcp.NewServer(&mcp.Implementation{Name: "chibi", Version: version.Version}, &mcp.ServerOptions{
 		Instructions: "Chibi is an agent-ready local-first AniList client. Local tools edit SQLite state; push and sync apply staged changes remotely. Inspect changes before pushing when appropriate. AniList requests are paced to respect API limits.",
 	})
 	app := &mcpApp{statePath: statePath, client: client}

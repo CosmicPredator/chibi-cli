@@ -1,4 +1,6 @@
 <div align="center">
+  <img src="https://files.catbox.moe/kmvidk.png" width=100/>
+
   <h1>Chibi for AniList</h1>
   <p><strong>Chibi - Git but for your anime lists.</strong><br />A lightweight anime &amp; manga tracker CLI app powered by AniList. Agent ready.</p>
   <p>
@@ -23,6 +25,16 @@ Chibi is a local-first terminal client for managing AniList anime and manga list
 
 Download a binary for your platform from [GitHub Releases](https://github.com/CosmicPredator/chibi-cli/releases), or build from source with Go 1.23 or later.
 
+Release assets include Linux, macOS, and Windows archives for amd64 and arm64, plus Linux `.deb` and `.rpm` packages for amd64 and arm64. Arch Linux users can install the prebuilt `chibi-cli-bin` package or build the latest `v2` branch with `chibi-cli-git` from the AUR:
+
+```sh
+yay -S chibi-cli-bin
+# or
+yay -S chibi-cli-git
+```
+
+The `chibi-cli-git` package follows the `v2` branch and is updated after each validated push. The prebuilt `chibi-cli-bin` package is updated by tagged releases.
+
 ### Build from source
 
 Install [Task](https://taskfile.dev/installation/) and run:
@@ -40,6 +52,14 @@ go mod download
 go build -buildvcs=false -o ./chibi ./cmd/chibi
 ```
 
+Task builds embed an exact `vX.Y.Z` release tag unchanged. Other commits use the latest reachable numeric version tag plus the short commit hash, such as `v1.2.1-a1b2c3d`; legacy tags without a `v` prefix are normalized. If no numeric version tag is reachable, the version is `v0.0.0-<hash>`. Check the embedded version with:
+
+```sh
+chibi --version
+```
+
+The direct `go build` command above leaves the version as `dev`; use `task build` to embed the local Git version.
+
 Running `chibi` with no arguments displays help. Use `chibi --help` or add `--help` to a command for more detail.
 
 ## Quick start
@@ -52,7 +72,7 @@ Create an AniList OAuth application with this exact redirect URL:
 https://anilist.co/api/v2/oauth/pin
 ```
 
-Chibi leaves the client ID and secret empty. Add your application's values to `config.toml` in the Chibi user config directory:
+Source builds leave the client ID and secret empty. Release binaries include the project's AniList OAuth credentials by default; these are embedded in the executable and can be extracted. You can override the defaults in `config.toml` in the Chibi user config directory:
 
 ```toml
 client_id = "YOUR_CLIENT_ID"
@@ -65,7 +85,7 @@ Run login, open the printed AniList URL, approve access, and paste the authoriza
 chibi auth login
 ```
 
-The access token is saved in your local config. Keep it private.
+The access token is saved in your local config. Keep it private. CI branch pushes and release builds require the `ANILIST_CLIENT_ID` and `ANILIST_CLIENT_SECRET` GitHub repository secrets; local builds continue to use empty defaults unless you set credentials in `config.toml`. Pull request checks intentionally use empty defaults so forked pull requests do not need secrets.
 
 ### 2. Pull your lists
 
@@ -156,6 +176,7 @@ The root `Taskfile.yml` provides common development commands:
 ```sh
 task --list
 task build
+task version
 task run -- ls
 task test
 task vet
@@ -168,6 +189,10 @@ task docs:preview
 ```
 
 `task check` runs the Go tests, vet, and build. Install Node.js 22 or later before using the VitePress site tasks.
+
+## Continuous integration and releases
+
+GitHub Actions validates pull requests and pushes to the `v2` branch. Checks include Go tests, vet, build, Go formatting, generated man page consistency, and a production docs build. After validation, pushes to `v2` update the `chibi-cli-git` AUR package. Version tags matching `v*` trigger a validated GitHub Release with checksums, cross-platform archives, Linux `.deb` and `.rpm` packages, and an update to the prebuilt `chibi-cli-bin` AUR package. Add an `AUR_KEY` repository secret containing an unencrypted SSH private key authorized by your AUR account to enable AUR publishing. The binary reports its embedded version with `chibi --version` and exposes the same version in MCP metadata.
 
 ## Documentation site
 
