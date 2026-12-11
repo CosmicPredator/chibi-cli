@@ -1,0 +1,65 @@
+version: '3'
+
+tasks:
+  default:
+    desc: List the available project tasks
+    cmds:
+      - task --list
+
+  build:
+    desc: Build the Chibi CLI binary
+    cmds:
+      - go build -buildvcs=false -o ./chibi ./cmd/chibi
+
+  run:
+    desc: Run Chibi, forwarding arguments after --
+    cmds:
+      - go run -buildvcs=false ./cmd/chibi {{.CLI_ARGS}}
+
+  test:
+    desc: Run all Go tests
+    cmds:
+      - go test ./...
+
+  vet:
+    desc: Run go vet across the repository
+    cmds:
+      - go vet -buildvcs=false ./...
+
+  check:
+    desc: Run tests, vet, and build
+    deps:
+      - test
+      - vet
+      - build
+
+  man:
+    desc: Regenerate the checked-in man page
+    cmds:
+      - go run -buildvcs=false ./cmd/chibi man --output man/chibi.1
+
+  docs:install:
+    desc: Install locked VitePress dependencies
+    dir: docs
+    cmds:
+      - npm ci
+
+  docs:dev:
+    desc: Start the VitePress development server
+    dir: docs
+    cmds:
+      - npm run docs:dev
+
+  docs:build:
+    desc: Build the static documentation site
+    dir: docs
+    cmds:
+      - npm run docs:build
+
+  docs:preview:
+    desc: Preview the production documentation build
+    dir: docs
+    deps:
+      - docs:build
+    cmds:
+      - npm run docs:preview

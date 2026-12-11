@@ -1,145 +1,185 @@
-> [!WARNING]
-> **Chibi v2 is undergoing a major rewrite.** This version is a work in progress, and its commands, configuration, and documentation may change while the rewrite is underway.
-
-<div align="center">
-  <img width="150" src="https://i.imgur.com/qQ6Qs0v.png" alt="Chibi logo" />
-</div>
-
 <div align="center">
   <h1>Chibi for AniList</h1>
-  <h2>A lightweight anime &amp; manga tracker CLI app powered by AniList. Agent ready.</h2>
-
-  <a href="https://snapcraft.io/chibi">
-    <img alt="Get it from the Snap Store" src="https://snapcraft.io/en/dark/install.svg" />
-  </a>
-  <a href="#windows-via-winget">
-    <img alt="Install for Windows via winget" src="https://i.imgur.com/ENKa9Lv.png" />
-  </a>
+  <p><strong>Chibi - Git but for your anime lists.</strong><br />A lightweight anime &amp; manga tracker CLI app powered by AniList. Agent ready.</p>
+  <p>
+    <a href="https://github.com/CosmicPredator/chibi-cli/releases">Download Chibi</a>
+    ·
+    <a href="https://chibi-cli.pages.dev/">Read the documentation</a>
+  </p>
 </div>
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-![Go](https://img.shields.io/badge/go-%2300ADD8.svg?style=flat&logo=go&logoColor=white)
-[![Build (Multiple Arch)](https://github.com/CosmicPredator/chibi-cli/actions/workflows/build.yml/badge.svg)](https://github.com/CosmicPredator/chibi-cli/actions/workflows/build.yml)
-[![Release (Multiple Arch)](https://github.com/CosmicPredator/chibi-cli/actions/workflows/create_release.yml/badge.svg?branch=prod)](https://github.com/CosmicPredator/chibi-cli/actions/workflows/create_release.yml)
+Chibi is a local-first terminal client for managing AniList anime and manga lists. Pull your lists into a private SQLite database, browse and stage edits offline, then push or sync when you choose. Chibi also exposes its tools, cached data, and workflows to MCP-compatible agents.
 
-<!-- ![Made with VHS](https://vhs.charm.sh/vhs-4o1iqUYYSVr7QIO5m9Q5nX.gif) -->
+## What you can do
 
-## Features
+- Browse cached anime and manga lists with status, title, score, progress, sort, and limit filters.
+- Find entries by fuzzy-matched title or AniList ID.
+- Stage status, score, notes, and progress changes locally. Use `--increment` to add one episode or chapter.
+- Review staged changes, restore saved originals, then push or sync with AniList.
+- Run AniList media searches, look up media details, and send custom GraphQL operations.
+- Connect an MCP host to Chibi's tools, resources, and prompts with `chibi mcp`.
 
-- 😊 Easily manage your anime and manga lists without even opening your browser.
-- 🪶 Lightweight and easy on your keyboard.
-- 🌈 Colorful and structured outputs.
-- 🗔 Supports most terminals and shells.
-- 🔄 Changes are synced directly with AniList. No local saving BS.
-- 🚀 Faster by design.
-- 🤖 Agent ready through an MCP server with tools, resources, and reusable prompts.
+## Install
 
-## Getting Started
+Download a binary for your platform from [GitHub Releases](https://github.com/CosmicPredator/chibi-cli/releases), or build from source with Go 1.23 or later.
 
-This section provides the quickest way to get started with chibi-cli. For detailed tutorial, refer to [Documentation](https://chibi-cli.pages.dev/).
+### Build from source
 
-### Optional Prerequisites
+Install [Task](https://taskfile.dev/installation/) and run:
 
-- Make sure you use any one of the [Nerd Fonts](https://www.nerdfonts.com/) for a proper output.
-- Make sure your terminal supports 24 bit ANSI color profile.
-- Most modern terminals like **Windows Terminal**, **Gnome Terminal**, **Kitty** or **Alacritty** etc., should work.
-
-### Quick Installation
-
-#### Linux (via snap store)
-
-```bash
-sudo snap install chibi
-```
-
-#### Windows (via winget)
-
-```powershell
-winget install CosmicPredator.Chibi
-```
-
-#### Manual Installation
-
-- Download the binary for your OS from the [releases](https://github.com/CosmicPredator/chibi-cli/releases) page.
-- Open your favourite terminal in the directory where you downloaded chibi.
-- Type in `./chibi` and you are in!
-
-> [!NOTE]
-> For windows, you may type `./chibi.exe` (in powershell).
-
-> [!NOTE]
-> For linux, make the binary executable by the following command,
-> ```sh
-> $ chmod +x ./chibi
-> ```
-
-#### Build from Source
-
-The v2 rewrite is a Go CLI. Install Go 1.23 or later, then build the executable from the repository:
-
-```bash
+```sh
 git clone https://github.com/CosmicPredator/chibi-cli.git
 cd chibi-cli
-go mod download
-go build -buildvcs=false -o chibi ./cmd/chibi
-./chibi --help
+task build
 ```
 
-On Windows, use `go build -buildvcs=false -o chibi.exe ./cmd/chibi` and run `./chibi.exe --help`.
+The binary is written to the repository root as `chibi` (`chibi.exe` on Windows). To build without Task:
 
-### Local Data
+```sh
+go mod download
+go build -buildvcs=false -o ./chibi ./cmd/chibi
+```
 
-By default, Chibi stores its config and local data in your OS user config directory under `chibi`. Anime, manga, and staged changes live in `state.db`, a SQLite database. If an older `state.json` exists beside the database, Chibi imports it into SQLite on first use and leaves the JSON file untouched as a backup. See the [configuration guide](https://chibi-cli.pages.dev/guide/configuration) for platform paths.
+Running `chibi` with no arguments displays help. Use `chibi --help` or add `--help` to a command for more detail.
 
-### Themes
+## Quick start
 
-Chibi reads `theme.toml` from the current directory when present; otherwise it reads the theme from the user config directory. Run `chibi config` to view the active primary color and config paths, or `chibi config "#9B7AE8"` to set the primary color in the current directory's theme file. See the [configuration guide](https://chibi-cli.pages.dev/guide/configuration) for all theme keys.
+### 1. Configure AniList authentication
 
-### MCP server
+Create an AniList OAuth application with this exact redirect URL:
 
-Chibi can serve its local AniList state and list operations to MCP-compatible agents over standard input and output:
+```text
+https://anilist.co/api/v2/oauth/pin
+```
 
-```bash
+Chibi leaves the client ID and secret empty. Add your application's values to `config.toml` in the Chibi user config directory:
+
+```toml
+client_id = "YOUR_CLIENT_ID"
+client_secret = "YOUR_CLIENT_SECRET"
+```
+
+Run login, open the printed AniList URL, approve access, and paste the authorization code or complete redirect URL:
+
+```sh
+chibi auth login
+```
+
+The access token is saved in your local config. Keep it private.
+
+### 2. Pull your lists
+
+```sh
+chibi pull
+```
+
+Pull downloads anime and manga into `state.db`. It requires authentication and will not overwrite staged changes.
+
+### 3. Browse, stage, review, and push
+
+```sh
+chibi ls
+chibi update -i The Daily
+chibi diff
+chibi push
+```
+
+`chibi ls` shows currently watching anime by default. `update -i` adds one episode to a cached title; use `--type manga` to work with chapters. Staged edits stay local until `push` or `sync`.
+
+## Command overview
+
+### Local list workflow
+
+| Command | Purpose |
+| --- | --- |
+| `chibi ls` | Show cached anime with status `CURRENT` by default. Aliases: `watch`, `watching`. |
+| `chibi list show` | Show cached entries with filters. Aliases: `list view`, `list ls`. |
+| `chibi update ID-OR-TITLE...` | Stage changes by ID or fuzzy-matched title. Alias: `up`. |
+| `chibi list set ID-OR-TITLE...` | Full form of `update`. Aliases: `list edit`, `list stage`. |
+| `chibi status` | Show the local database path, pending count, and last pull time. |
+| `chibi diff` | Review staged edits beside their saved originals. Alias: `changes`. |
+| `chibi prune` | Discard staged edits and restore saved originals. Aliases: `discard`, `reset`. |
+
+List filters include `--type`, `--status`, `--search`, `--min-score`, `--max-score`, `--min-progress`, `--max-progress`, `--sort`, `--limit`, and `--json`. Type, status, and sort values accept lowercase or uppercase. See the [list guide](https://chibi-cli.pages.dev/guide/lists) for filter details.
+
+### AniList operations
+
+| Command | Purpose |
+| --- | --- |
+| `chibi auth login` | Sign in through AniList's authorization-code flow. |
+| `chibi auth status` | Check whether a token is configured. |
+| `chibi auth logout` | Remove the saved access token. |
+| `chibi pull` | Download anime and manga lists. Alias: `fetch`; accepts `--user NAME`. |
+| `chibi push` | Send staged list edits. Alias: `publish`. |
+| `chibi sync` | Push staged edits, then pull a fresh snapshot. Alias: `refresh`. |
+| `chibi media search TERM` | Search anime or manga. Alias: `media find`. |
+| `chibi media show ID` | Fetch media details. Alias: `media info`. |
+| `chibi query GRAPHQL` | Run a custom GraphQL operation. Alias: `gql`. |
+
+### Utilities
+
+| Command | Purpose |
+| --- | --- |
+| `chibi config [COLOR]` | Show config paths or set the primary theme color. |
+| `chibi man [--output PATH]` | Print or save the full manual. |
+| `chibi completion SHELL` | Generate a completion script for `bash`, `zsh`, or `fish`. |
+| `chibi mcp` | Start the MCP server over stdio. |
+
+For shorthand flags, aliases, validation, and examples, see the [command reference](https://chibi-cli.pages.dev/guide/commands).
+
+## Local-first data
+
+Chibi stores the AniList snapshot and staged edits in SQLite at `state.db`, under the platform's user config directory in a `chibi` subdirectory. A legacy `state.json` is imported on first use and preserved as a backup; Chibi does not write new JSON state.
+
+Theme colors are read from `theme.toml` in the current directory when present, or from the user config directory otherwise. Run `chibi config` to view the config paths, or `chibi config "#9B7AE8"` to set the primary color in the current directory's theme file.
+
+See the [configuration guide](https://chibi-cli.pages.dev/guide/configuration) for platform paths, permissions, and theme keys.
+
+## MCP for agents
+
+Start Chibi as a stdio MCP server:
+
+```sh
 chibi mcp
 ```
 
-The server reuses Chibi's existing config, access token, and SQLite database. Run `chibi auth login` in a terminal before connecting if remote AniList operations are needed. MCP tools can stage and prune local changes, and can explicitly pull, push, sync, or run GraphQL operations. The server emits only MCP protocol messages on stdout; diagnostics are kept off the protocol stream.
+Configure your MCP host to launch the Chibi executable with `mcp` as its argument. The server reuses Chibi's config, token, and SQLite database. Its stdout is reserved for MCP protocol messages; keep it connected directly to the MCP host.
 
-## Documentation
+The server provides tools for `list_entries`, `stage_update`, `view_changes`, `prune_changes`, `auth_status`, `pull`, `push`, `sync`, and `anilist_graphql`. Resources expose `chibi://state`, cached anime and manga lists, and staged changes. Prompts cover one-step progress updates and reviewed syncing. Remote operations use the same paced AniList client as the CLI.
 
-You can check the docs [here](https://chibi-cli.pages.dev/). The VitePress source is in `docs/`.
+See the [MCP guide](https://chibi-cli.pages.dev/guide/mcp) for the full tool, resource, and prompt reference.
 
-To work on the documentation site, install Node.js 22 or later, then run:
+## Project tasks
 
-```bash
-cd docs
-npm ci
-npm run docs:dev
+The root `Taskfile.yml` provides common development commands:
+
+```sh
+task --list
+task build
+task run -- ls
+task test
+task vet
+task check
+task man
+task docs:install
+task docs:dev
+task docs:build
+task docs:preview
 ```
 
-Build the production site with `npm run docs:build`; the output is `docs/.vitepress/dist`. Cloudflare Pages should use `docs` as its root directory, `npm run docs:build` as its build command, and `.vitepress/dist` as its output directory.
+`task check` runs the Go tests, vet, and build. Install Node.js 22 or later before using the VitePress site tasks.
+
+## Documentation site
+
+The VitePress source lives in `docs/`. To run it locally:
+
+```sh
+task docs:install
+task docs:dev
+```
+
+Build the production site with `task docs:build`. The output is `docs/.vitepress/dist`. For Cloudflare Pages, set the project root to `docs`, the build command to `npm run docs:build`, and the output directory to `.vitepress/dist`.
 
 ## Contributing
 
-Contributions are heartily welcomed...!
-
-Please refer to the [pull request guide](https://github.com/CosmicPredator/chibi-cli/blob/develop/.github/PULL_REQUEST_TEMPLATE.md) before creating a pull request.
-
-## Contributors
-
-<div align="center">
-  <a href="https://github.com/cosmicpredator/chibi-cli/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=cosmicpredator/chibi-cli" alt="Chibi contributors" />
-  </a>
-</div>
-
-The above people have contributed to chibi-cli, I really appreciate them for taking interest and taking their time to contributing to this project.
-
-## Special Thanks
-
-This project is not possible without the following libraries,
-
-- AniList — [Website](https://anilist.co)
-- spf13/cobra - [GitHub](https://github.com/spf13/cobra)
-- charmbracelet/huh - [GitHub](https://github.com/charmbracelet/huh)
-- charmbracelet/lipgloss - [GitHub](https://github.com/charmbracelet/lipgloss)
+Keep the CLI, shell completions, man page, README, and documentation site aligned. Run `task check` before submitting changes; for docs changes, also run `task docs:build`. See [AGENTS.md](AGENTS.md) for project conventions and the pull request guide for contribution details.

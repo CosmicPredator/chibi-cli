@@ -1,93 +1,129 @@
 # Chibi development guide
 
-This repository is the Go v2 rewrite of Chibi, a local-first AniList CLI. Treat the CLI behavior, local state format, and generated man page as one product: keep their documentation and output in sync when making changes.
+Chibi is the Golang based local-first AniList CLI. The CLI behavior, local state format, and generated man page are one product: keep code, docs, and output in sync.
+
+## Non-negotiable rules
+
+1. **All AniList GraphQL goes through `internal/anilist.Client`.** Never bypass its request pacing or rate-limit handling. No parallel requests that skip the shared pacer.
+2. **Never write new state to `state.json`.** Local state is SQLite (`state.db`). `state.json` is read only for one-time legacy migration and must be preserved as a backup.
+3. **Never commit or log secrets.** No access tokens, authorization codes, client secrets, or private notes in source, docs, fixtures, examples, or logs. The default OAuth client ID/secret are intentionally empty.
+4. **CLI changes require doc changes.** Any new or changed command, alias, flag, default, or workflow must update the man page source, shell completions, and (when relevant) the README and `docs/` site. See [Keeping docs in sync](#keeping-docs-in-sync).
+5. **Parameterized SQL only.** Never concatenate user input (titles, notes, search terms) into SQL or GraphQL query text.
+6. **Tests must be hermetic.** Use `t.TempDir()` for SQLite and config files, and stub HTTP clients. Tests must never read or modify a real config directory or state database, and must not hit the network.
+7. **Do not create git commits unless the user asks.**
+8. **Keep this file in sync.** Review `AGENTS.md` for every task. Whenever a change affects project structure, build/run commands, dependencies, tooling, coding conventions, or test/documentation workflows, update this file in the same change. Correct any instructions made stale by the task.
 
 ## Project structure
 
-- `cmd/chibi`: executable entry point. Keep startup wiring thin; command behavior belongs in `internal/app`.
-- `internal/app`: Kong command definitions, command dispatch, and workflows for auth, lists, sync, help, completions, and the man page.
-- `internal/anilist`: AniList GraphQL HTTP client and request pacing. Route AniList GraphQL requests through this client.
-- `internal/auth`: OAuth authorization URL, authorization-code parsing, and token exchange.
-- `internal/config`: OAuth/theme configuration, platform config paths, and secure file writes.
-- `internal/output`: themed terminal output, responsive layout, JSON display, and spinners.
-- `internal/state`: SQLite persistence, schema/index setup, legacy JSON import, local entries, pending edits, and saved pre-edit values.
-- `man/chibi.1`: generated, checked-in roff manual.
+- `cmd/chibi`: executable entry point. Keep startup wiring thin.
+- `internal/app`: Kong command definitions, dispatch, and workflows (auth, lists, sync, help, completions, man page, MCP).
+- `internal/anilist`: GraphQL HTTP client and request pacing.
+- `internal/auth`: OAuth authorization URL, code parsing, token exchange.
+- `internal/config`: OAuth/theme config, platform config paths, secure file writes.
+- `internal/output`: themed terminal output, responsive layout, JSON display, spinners.
+- `internal/state`: SQLite persistence, schema/indexes, legacy JSON import, local entries, pending edits, saved pre-edit values.
+- `man/chibi.1`: **generated**, checked-in roff manual. Do not hand-edit.
 - `theme.toml`: sample/default semantic color theme.
+- `docs/`: VitePress documentation site.
+- `Taskfile.yml`: root Task workflows for Go, the manual, and VitePress.
 
-## Build and development commands
+## Commands
 
-Use Go 1.23 or later. From the repository root:
+Requires Go 1.23+ and [Task](https://taskfile.dev/installation/). Node.js 22+ is needed for the docs tasks. Task is the primary workflow runner.
+
+```sh
+task --list
+task build
+task run -- --help
+task check
+task man
+task docs:install
+task docs:dev
+task docs:build
+task docs:preview
+```
+
+`task check` runs tests, vet, and the Go build. Run `task docs:install` after checkout or when `docs/package-lock.json` changes. For direct Go commands or environments without Task, use:
 
 ```sh
 go mod download
 go build -buildvcs=false -o ./chibi ./cmd/chibi
-./chibi
-```
-
-Running `./chibi` with no arguments prints the root help. For normal development, use:
-
-```sh
-gofmt -w path/to/changed.go
 go build -buildvcs=false ./cmd/chibi
 go vet -buildvcs=false ./...
 go test ./...
 ```
 
-Do not commit the locally built `chibi` binary. It is ignored by `.gitignore`. Keep `go.mod` and `go.sum` tidy when dependencies change; prefer a pure-Go dependency when practical so cross-platform builds do not require CGo.
+Run `gofmt -l .` before finishing Go changes; it should print nothing. Run the relevant checks for each change and all checks above when practical.
 
-## CLI and documentation changes
+Run a single package or test:
 
-- Define commands and flags in `internal/app/cli.go`; implement their behavior in focused files in `internal/app` and dispatch them in `internal/app/app.go`.
-- Preserve typed enum fields for media type, list status, and sort order. If values are enums, keep accepted lower-case forms in Kong tags so users can type values in either case.
-- Document aliases, shorthand flags, defaults, validation, and whether an operation uses the network. For title-target commands, retain multi-word positional handling and fuzzy-match ambiguity safeguards.
-- Any command, alias, flag, default, or user-visible workflow change must update the source manual in `internal/app/manpage.go`. Regenerate the checked-in manual after building:
+```sh
+go test ./internal/state
+go test ./internal/state -run TestName -v
+```
+
+Do not commit the locally built `./chibi` binary (it is gitignored). When dependencies change, keep `go.mod`/`go.sum` tidy and prefer pure-Go dependencies so cross-platform builds do not need CGo.
+
+## Keeping docs in sync
+
+- **Commands and flags** are defined in `internal/app/cli.go`, implemented in focused files in `internal/app`, and dispatched in `internal/app/app.go`.
+- **Man page source** is `internal/app/manpage.go`. After any user-visible CLI change, regenerate the checked-in manual:
 
   ```sh
   go build -buildvcs=false -o ./chibi ./cmd/chibi
   ./chibi man --output man/chibi.1
-  groff -man -Tutf8 man/chibi.1 >/tmp/chibi-man-rendered.txt
+  groff -man -Tutf8 man/chibi.1 > /tmp/chibi-man-rendered.txt
   ```
 
-- Keep shell completions in `internal/app/docs.go` aligned with command and flag changes. Update `README.md` when its build steps, public workflows, storage behavior, or supported features change.
-- Keep `chibi mcp` and its MCP tools, resources, and prompts documented in the README and generated manual. MCP runs on stdio: reserve stdout for protocol messages, keep terminal formatting/spinners out of MCP handlers, and reuse the configured SQLite state and `internal/anilist.Client`.
-- Treat MCP write tools as explicit APIs: separate local staging from remote push/sync, return structured outputs, never expose credentials, and preserve the same pull/prune safeguards as CLI workflows. Route every AniList request through the paced client.
-- The VitePress documentation site lives under `docs/`. Use Node.js 22 or later, `cd docs && npm ci`, `npm run docs:dev` for local work, and `npm run docs:build` to verify production output. Keep the site content aligned with current CLI behavior; Cloudflare Pages uses `docs` as its root and `.vitepress/dist` as the output directory.
-- Kong's automatic help is customized in `internal/app/help.go`. Keep help descriptions concise and update command tags when adding or renaming commands.
+- **Shell completions** live in `internal/app/docs.go`. Update them with every command or flag change.
+- **Help text** is customized in `internal/app/help.go`. Keep descriptions concise; update command tags when adding or renaming commands.
+- **README.md**: update when build steps, public workflows, storage behavior, or supported features change.
+- **`docs/` site**: keep aligned with current CLI behavior. Use Node 22+; `cd docs && npm ci`, then `npm run docs:dev` locally and `npm run docs:build` to verify. Cloudflare Pages uses `docs` as root and `.vitepress/dist` as output.
+- For a CLI change, also verify root help and the affected subcommand's help output.
 
-## State and database requirements
+## CLI conventions
 
-- Local list state is SQLite in `state.db`, not JSON. `state.json` is read only for one-time legacy migration; preserve it as a backup and never write new state to it.
-- Use parameterized SQL. Preserve entry ordering and the media-type, ID, status, and title lookup indexes when changing queries or schema.
-- Keep writes transactional. If the schema changes, add a safe migration that preserves existing state and staged changes; do not silently recreate or discard a user's database.
-- Pending changes and their original values are paired data. Preserve the originals needed by `diff` and `prune`; when originals are unavailable, report that limitation rather than claiming values were restored.
-- Keep the database and OAuth config private (file mode `0600`) and the user config directory private (`0700`). Do not log access tokens, authorization codes, client secrets, or private notes.
-- For state/database work, use temporary database paths in tests. Tests must not read or modify a developer's real config directory or state database.
+- Keep typed enums for media type, list status, and sort order. Keep accepted lower-case forms in Kong tags so users can type either case.
+- Document aliases, shorthand flags, defaults, validation, and whether the command uses the network.
+- Title-target commands must retain multi-word positional handling and the fuzzy-match ambiguity safeguards.
+- Keep absolute progress distinct from `--increment`, reject conflicting flags, and preserve unspecified fields when editing an existing entry.
+- Validate input at command boundaries.
+- Keep output readable in narrow terminals, ANSI-aware, and consistent with the semantic palette in `internal/output` and `theme.toml`. Preserve the JSON option wherever a command already offers one.
 
-## AniList API and authentication
+## MCP (`chibi mcp`)
 
-- Keep the OAuth redirect URI consistent with AniList application setup and document any flow changes in the manual.
-- The default OAuth client ID and secret are intentionally empty. Do not add personal credentials or tokens to source files, docs, examples, or fixtures.
-- Send GraphQL through `internal/anilist.Client`. Keep query documents limited to fields the command uses and pass variable values separately instead of interpolating them into query text.
-- Preserve request pacing and rate-limit error handling in the client. Avoid parallel AniList requests that bypass its shared pacing; do not add retries that can duplicate mutations without considering partial success.
-- Local list viewing, staging, diff, and prune should remain offline operations. Pull, push, and sync are the explicit list synchronization operations.
+- MCP runs on stdio. **Reserve stdout for protocol messages**; keep terminal formatting and spinners out of MCP handlers.
+- Reuse the configured SQLite state and `internal/anilist.Client`.
+- Treat write tools as explicit APIs: separate local staging from remote push/sync, return structured outputs, never expose credentials, and keep the same pull/prune safeguards as the CLI.
+- Document MCP tools, resources, and prompts in both the README and the generated manual.
 
-## Go style and implementation conventions
+## State and database
 
-- Follow standard Go formatting and naming: run `gofmt`, use mixed-case exported names, and keep package names short and lowercase. Add concise Go doc comments to packages, types, constants, and every function, including private helpers; describe purpose or behavior rather than repeating the identifier. Document non-obvious struct fields, and use Kong help tags as user-facing documentation for CLI fields.
-- Keep functions focused and return errors to the caller. Wrap errors with operation context using `%w` where it helps identify a failure; avoid swallowing parse, SQL, file, and network errors.
-- Validate user input at command boundaries. Keep absolute progress distinct from `--increment`, reject conflicting flags, and preserve unspecified fields when editing an existing entry.
+- Keep writes transactional.
+- Preserve entry ordering and the media-type, ID, status, and title lookup indexes when changing queries or schema.
+- Schema changes need a safe migration that preserves existing state and staged changes. Never silently recreate or discard a user's database.
+- Pending changes and their original values are paired data. Preserve the originals needed by `diff` and `prune`; if originals are unavailable, report that limitation instead of claiming values were restored.
+- Permissions: database and OAuth config files `0600`, user config directory `0700`.
+
+## AniList API and auth
+
+- Keep the OAuth redirect URI consistent with the AniList app setup, and document any flow changes in the manual.
+- Keep GraphQL query documents limited to fields the command uses. Pass values as variables.
+- Do not add retries that could duplicate mutations without considering partial success.
+- **Offline vs. network:** local list viewing, staging, `diff`, and `prune` must stay offline. Only pull, push, and sync talk to AniList.
+
+## Go conventions (project-specific)
+
+- Add concise Go doc comments to every package, type, constant, and function, **including private helpers**. Describe purpose or behavior, not just the identifier. Document non-obvious struct fields. Kong help tags serve as user-facing docs for CLI fields.
+- Wrap errors with operation context using `%w`. Do not swallow parse, SQL, file, or network errors.
 - Use `context.Context` for new cancellable network or database operations where the call chain supports it. Set sensible HTTP timeouts.
-- Use SQL placeholders for user data. Do not concatenate titles, notes, search terms, or other user input into SQL.
-- Keep output readable in narrow terminals, ANSI-aware, and consistent with the semantic palette in `internal/output` and `theme.toml`. Preserve a machine-readable JSON option where the command already offers one.
-- Avoid introducing a dependency for a small helper that can be implemented clearly with the standard library.
+- Do not add a dependency for a helper that is clear to write with the standard library.
 
-## Commit messages
+## Tests
 
-- Prefix commit subjects with an appropriate Gitmoji, followed by a concise imperative summary (for example, `✨ Add fuzzy title matching`).
-- Keep each commit focused on one logical change. Do not create commits unless the user asks for one.
+- Add unit tests for new parsing, filtering, fuzzy matching, state transitions, and migration behavior.
+- Keep tests deterministic and offline (see rule 6).
 
-## Tests and verification
+## Commits
 
-- Add unit tests for new parsing, filtering, fuzzy matching, state transitions, and migration behavior. Keep tests deterministic and offline; use `t.TempDir()` for SQLite/config files and stub HTTP clients for API behavior.
-- For a CLI change, verify root help and the affected subcommand help. For a manual change, regenerate `man/chibi.1` and render it with `groff` when available.
-- Before considering a change complete, run the relevant tests plus `go build -buildvcs=false ./cmd/chibi` and `go vet -buildvcs=false ./...` when practical.
+Only when asked. Prefix the subject with a fitting Gitmoji, then a concise imperative summary (e.g. `✨ Add fuzzy title matching`). One logical change per commit.

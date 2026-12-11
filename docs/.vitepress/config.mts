@@ -21,8 +21,8 @@ export default defineConfig({
       { text: 'Commands', link: '/guide/commands' },
       { text: 'MCP', link: '/guide/mcp' },
       {
-        text: 'v2 rewrite',
-        link: 'https://github.com/CosmicPredator/chibi-cli',
+        text: 'Releases',
+        link: 'https://github.com/CosmicPredator/chibi-cli/releases',
       },
     ],
     sidebar: [
