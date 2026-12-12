@@ -4,14 +4,7 @@ Chibi keeps a local SQLite snapshot of your AniList lists. The short version is:
 
 ## Install
 
-Choose a release from [GitHub Releases](https://github.com/CosmicPredator/chibi-cli/releases), or build from source with Go 1.23 or later:
-
-```sh
-git clone https://github.com/CosmicPredator/chibi-cli.git
-cd chibi-cli
-go mod download
-go build -buildvcs=false -o ./chibi ./cmd/chibi
-```
+Choose a release from [GitHub Releases](https://github.com/CosmicPredator/chibi-cli/releases). For source builds and development setup, see [Build from source](/guide/build).
 
 Linux users can also install the published Snap with `sudo snap install chibi`. Windows users can try `winget install CosmicPredator.Chibi`.
 
@@ -23,14 +16,7 @@ Create an AniList OAuth application and set its redirect URI to exactly:
 https://anilist.co/api/v2/oauth/pin
 ```
 
-Release binaries include Chibi's OAuth client ID and client secret. These are compiled into the executable and can be extracted, so treat the client secret as public. Source builds use empty defaults; when building from source, add your own values to `config.toml` in Chibi's user configuration directory:
-
-```toml
-client_id = "YOUR_CLIENT_ID"
-client_secret = "YOUR_CLIENT_SECRET"
-```
-
-Values in `config.toml` override the release defaults. Typical config directories are `~/.config/chibi` on Linux, `~/Library/Application Support/chibi` on macOS, and `%AppData%\chibi` on Windows. Chibi stores the config and SQLite database with private file permissions where the platform supports them.
+Release binaries include Chibi's OAuth client ID and client secret. These are compiled into the executable and can be extracted, so treat the client secret as public. Source builds use empty defaults and require credentials to be configured in the build. Typical config directories are `~/.config/chibi` on Linux, `~/Library/Application Support/chibi` on macOS, and `%AppData%\chibi` on Windows. Chibi stores the config and SQLite database with private file permissions where the platform supports them.
 
 Start login:
 

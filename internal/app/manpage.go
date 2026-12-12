@@ -73,7 +73,7 @@ refuses to replace a state that has staged edits. Push, sync, or discard the pen
 Prints AniList's authorization URL, then prompts for the authorization code or the redirected URL. Chibi exchanges the code and saves the token in the user configuration.
 .TP
 .B auth logout
-Removes the saved access token from the user configuration.
+Removes the encrypted access token from the local SQLite database.
 .TP
 .B auth status
 Reports whether an access token is configured; it does not validate the token against AniList.
@@ -168,8 +168,8 @@ keyword. The command prints the returned data as indented JSON.
 .B config
 Displays the active primary theme color and configuration paths. An optional
 .I COLOR
-argument sets the primary color in the current directory's
-.I theme.toml
+argument sets the primary color in the user's
+.I config.toml
 file.
 .TP
 .B man
@@ -318,33 +318,33 @@ Configuration is stored in the operating system's user configuration directory u
 .IR chibi .
 On Linux this is usually
 .IR ~/.config/chibi/ .
-The SQLite state database is
+The SQLite database is
 .IR state.db .
-It contains the last downloaded anime and manga lists, staged changes, and saved pre-edit values used by diff and prune. The database is created with private file permissions and indexed for media ID, title, and list status lookups.
+It contains the last downloaded anime and manga lists, staged changes, saved pre-edit values used by diff and prune, and an encrypted secrets table for the access token. The token uses AES-256-GCM. The database is created with private file permissions and indexed for media ID, title, and list status lookups.
 .PP
 If a legacy
 .I state.json
 file is found beside the database, Chibi imports it into SQLite on first use and leaves the JSON file untouched as a backup. Legacy staged changes may lack saved originals; prune clears those pending changes and recommends a new pull to refresh their cached values.
 .SH CONFIGURATION AND THEMES
-OAuth settings and the access token are stored in
+Theme settings are stored in the
+.B [theme]
+section of
 .IR config.toml .
-Set
-.B client_id
-and
-.B client_secret
-to values from your AniList OAuth application. Release builds include the project's
-OAuth credentials as defaults; these are embedded in the executable and can be
-extracted. Values in
-.IR config.toml
-override these defaults. Source builds use empty defaults. The registered redirect URI must be
+OAuth client credentials are supplied by the build and cannot be set in
+.IR config.toml .
+Release builds include the project's credentials as defaults; these are embedded
+in the executable and can be extracted. Source builds use empty defaults and
+require credentials in the ignored
+.I internal/config/credentials.go
+before building. The registered redirect URI must be
 .BR https://anilist.co/api/v2/oauth/pin .
-The token is saved with private file permissions.
+The access token is encrypted with AES-256-GCM in the SQLite secrets table. The key is embedded in release builds and can also be extracted, so encryption protects against casual database inspection but not an attacker with the matching binary. Keep the \fBCHIBI_TOKEN_ENCRYPTION_KEY\fR value stable across releases.
 .PP
-Theme colors are read from
-.I theme.toml
-in the current working directory when present; otherwise Chibi reads
-.I theme.toml
-from the user configuration directory. Recognized keys are
+Theme colors are read from the
+.B [theme]
+section of the user's
+.I config.toml
+file. Recognized keys are
 .BR primary ,
 .BR success ,
 .BR warning ,
@@ -359,10 +359,10 @@ from the user configuration directory. Recognized keys are
 and
 .BR spinner .
 The project ships a sample
-.I theme.toml
+.I config.toml.example
 with semantic color keys for status colors, table headers, IDs, metrics, detail labels and values, and spinners. Colors are TOML strings containing terminal color values such as hex values. The
 .B config COLOR
-shortcut changes the primary color in a local theme file.
+shortcut changes the primary color in the user configuration file.
 .SH EXAMPLES
 .nf
 chibi                         # show help

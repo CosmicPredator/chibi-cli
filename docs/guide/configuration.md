@@ -1,45 +1,44 @@
-# Configuration and themes
+# Configuration and local storage
 
-Chibi stores its config and SQLite state under the operating system's user config directory in a `chibi` subdirectory. The config file is `config.toml`; the local list database is `state.db`.
+Chibi keeps its `config.toml` and SQLite database (`state.db`) under the operating system's user config directory in a `chibi` subdirectory.
 
-Common locations:
-
-| Platform | User config directory |
+| Platform | Config directory |
 | --- | --- |
 | Linux | `${XDG_CONFIG_HOME:-~/.config}/chibi` |
 | macOS | `~/Library/Application Support/chibi` |
 | Windows | `%AppData%\chibi` |
 
-OAuth keys are described in [Authentication](/guide/authentication). Chibi creates its user config directory with private permissions and saves the credential file with mode `0600` where supported.
+The config directory is private, and Chibi creates config and database files with restrictive permissions where supported.
 
-## Theme files
+## Theme settings
 
-Chibi reads `theme.toml` from the current directory when one is present; otherwise it reads the theme from the user config directory. The repository's root `theme.toml` is a complete example. A small custom theme can override selected colors:
+Theme colors belong in the `[theme]` section of `config.toml`; there is no separate theme file. Use [config.toml.example](https://github.com/CosmicPredator/chibi-cli/blob/main/config.toml.example) as a complete example. A minimal customization looks like this:
 
 ```toml
+[theme]
 primary = "#B48EAD"
 success = "#A3BE8C"
 warning = "#EBCB8B"
 error = "#BF616A"
-table_header = "#B48EAD"
-table_id = "#88C0D0"
-table_format = "#A3BE8C"
-table_metric = "#EBCB8B"
-table_repeating = "#5E81AC"
-key_text = "#B48EAD"
-value_text = "#8FBCBB"
-spinner = "#81A1C1"
 ```
 
-Supported keys are `primary`, `success`, `warning`, `error`, `table_header`, `table_id`, `table_format`, `table_metric`, `table_repeating`, `key_text`, `value_text`, and `spinner`. Missing keys use built-in defaults.
+Supported keys are `primary`, `success`, `warning`, `error`, `table_header`, `table_id`, `table_format`, `table_metric`, `table_repeating`, `key_text`, `value_text`, and `spinner`. Unset keys use built-in defaults.
 
 ```sh
 chibi config
 chibi config "#9B7AE8"
 ```
 
-The optional color argument writes the primary color to `theme.toml` in the current directory. For full control, edit the TOML file directly.
+The optional color argument updates `theme.primary` in the user's `config.toml`.
+
+## Credentials and encryption
+
+OAuth client credentials come from the application build and cannot be configured in `config.toml`. The access token is stored in the encrypted `secrets` table in `state.db`. Existing plaintext tokens in older config files are migrated at startup and removed from TOML.
+
+Release builds embed the AES key, so someone who can inspect the binary can recover it. Encryption protects the database contents at rest from casual inspection; it does not protect against an attacker who has both the database and the matching Chibi binary. Keep your database and executable private. CI and release builds use `CHIBI_TOKEN_ENCRYPTION_KEY`, supplied as 32 raw bytes or 64 hexadecimal characters; keep it stable across releases, or existing encrypted values will no longer decrypt. Source builds without an embedded key create a random `token.key` in the private config directory and reuse it across runs; back it up with `state.db`.
+
+See [Authentication](/guide/authentication) for OAuth setup.
 
 ## SQLite state
 
-The `state.db` database stores the last pulled anime and manga lists, staged updates, and saved originals used by `diff` and `prune`. An older neighboring `state.json` is imported once if found and left untouched as a backup; new state is stored in SQLite.
+The single `state.db` contains list data and staged changes in its list tables, metadata, and the encrypted `secrets` table. A neighboring legacy `state.json` is imported once and left untouched as a backup; Chibi does not write new state to JSON.

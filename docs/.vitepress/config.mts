@@ -32,6 +32,7 @@ export default defineConfig({
           { text: 'Welcome', link: '/' },
           { text: 'Quick start', link: '/guide/quick-start' },
           { text: 'Authentication', link: '/guide/authentication' },
+          { text: 'Build from source', link: '/guide/build' },
         ],
       },
       {

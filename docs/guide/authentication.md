@@ -6,14 +6,7 @@ Only commands that need your account require an access token. Public media searc
 
 1. Create an application in AniList's developer settings.
 2. Set its redirect URL to `https://anilist.co/api/v2/oauth/pin`.
-3. Release builds include Chibi's configured OAuth client ID and client secret. These are compiled into the executable and can be extracted, so treat the client secret as public. Source builds default to empty credentials; provide your own in Chibi's `config.toml` when building from source:
-
-   ```toml
-   client_id = "YOUR_CLIENT_ID"
-   client_secret = "YOUR_CLIENT_SECRET"
-   ```
-
-Values in `config.toml` override the release defaults. Keep your access token private.
+3. Release builds include Chibi's OAuth client ID and client secret. These are compiled into the executable and can be extracted, so treat the client secret as public. Source builds use empty defaults; configure credentials in the ignored `internal/config/credentials.go` before building. See [Build from source](/guide/build).
 
 ## Sign in
 
@@ -21,7 +14,9 @@ Values in `config.toml` override the release defaults. Keep your access token pr
 chibi auth login
 ```
 
-Chibi prints an authorization URL and waits for the code. Open the URL in a browser, approve access, then copy the code from the AniList page. You can paste either the code itself or the full redirect URL. Chibi exchanges it for a token and stores that token in the private user config.
+Chibi prints an authorization URL and waits for the code. Open the URL in a browser, approve access, then copy the code from the AniList page. You can paste either the code itself or the full redirect URL. Chibi exchanges it for a token and stores it encrypted in the `secrets` table in `state.db` using AES-256-GCM.
+
+The encryption key is embedded in release binaries and can be extracted. It helps prevent casual inspection of the database, but does not protect data from someone who has the matching executable. Keep both the executable and database private. CI requires a stable `CHIBI_TOKEN_ENCRYPTION_KEY` secret; changing it makes existing encrypted values unreadable.
 
 Check local auth state without making a request:
 

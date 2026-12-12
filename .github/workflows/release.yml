@@ -77,10 +77,11 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Generate release OAuth credentials
+      - name: Generate release credentials and encryption key
         env:
           ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID }}
           ANILIST_CLIENT_SECRET: ${{ secrets.ANILIST_CLIENT_SECRET }}
+          CHIBI_TOKEN_ENCRYPTION_KEY: ${{ secrets.CHIBI_TOKEN_ENCRYPTION_KEY }}
         run: python3 scripts/generate-credentials.py
 
       - name: Publish archives, Linux packages, checksums, and binary AUR package

@@ -35,11 +35,15 @@ Check that the OAuth client ID and secret are correct and belong to the same app
 
 ## The theme appears unchanged
 
-Chibi loads a `theme.toml` in the current working directory before the user config theme. Check which directory you launch Chibi from, and inspect the active primary theme path with:
+Theme colors are read from the `[theme]` section of the user `config.toml`. Check the active primary color and config path with:
 
 ```sh
 chibi config
 ```
+
+## Token cannot be decrypted
+
+Encrypted secrets require the same AES key that encrypted them. Release builds embed this key from the `CHIBI_TOKEN_ENCRYPTION_KEY` repository secret. If that secret changed, restore its previous value to read existing data. Source builds use the `token.key` file in the config directory; restore it from backup with `state.db` if it is lost. If the old key is unavailable, run `chibi auth login` after configuring the new build key to replace the token.
 
 ## Get help
 

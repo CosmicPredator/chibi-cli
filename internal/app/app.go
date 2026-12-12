@@ -38,27 +38,53 @@ func Main() {
 
 // Run dispatches a parsed CLI command to its application workflow.
 func Run(ctx *kong.Context, cli *CLI) error {
-	paths, err := config.UserPaths()
-	if err != nil {
-		return err
-	}
-	cfg := config.Load(paths.ConfigFile)
-	config.LoadTheme(&cfg, paths.ThemeFile)
-	palette := output.Styles(cfg.Theme)
-	client := anilist.New(cfg.AccessToken)
-
 	command := ctx.Command()
 	for _, marker := range []string{" <", " ["} {
 		if i := strings.Index(command, marker); i >= 0 {
 			command = command[:i]
 		}
 	}
+	paths, err := config.UserPaths()
+	if err != nil {
+		return err
+	}
+	// Migrate legacy list data before any secret access can create the new database.
+	if _, err := state.Load(paths.StateFile); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	// Remove obsolete custom OAuth credentials stored by earlier builds.
+	for _, name := range []string{"anilist_client_id", "anilist_client_secret"} {
+		if err := state.DeleteSecret(paths.StateFile, name); err != nil {
+			return err
+		}
+	}
+	cfg := config.Load(paths.ConfigFile)
+	key, err := config.EncryptionKey(paths.Dir)
+	if err != nil {
+		return err
+	}
+	var token string
+	migratedToken := false
+	if command != "auth login" && command != "auth logout" {
+		token, migratedToken, err = migrateSecret(paths.StateFile, "anilist_access_token", cfg.AccessToken, key, false)
+		if err != nil {
+			return err
+		}
+	}
+	cfg.AccessToken = token
+	if migratedToken || config.HasPlaintextSecrets(paths.ConfigFile) {
+		if err := config.Save(paths.ConfigFile, cfg); err != nil {
+			return fmt.Errorf("save config without plaintext secrets: %w", err)
+		}
+	}
+	palette := output.Styles(cfg.Theme)
+	client := anilist.New(cfg.AccessToken)
+
 	switch command {
 	case "auth login":
-		return login(cfg, paths.ConfigFile, palette)
+		return login(paths.StateFile, key, palette)
 	case "auth logout":
-		cfg.AccessToken = ""
-		if err := config.Save(paths.ConfigFile, cfg); err != nil {
+		if err := state.DeleteSecret(paths.StateFile, "anilist_access_token"); err != nil {
 			return err
 		}
 		fmt.Println(palette.OK.Render("✓ Signed out"))
@@ -121,11 +147,11 @@ func Run(ctx *kong.Context, cli *CLI) error {
 	case "config":
 		if cli.Config.Theme != "" {
 			cfg.Theme.Primary = cli.Config.Theme
-			if err := config.SaveTheme("theme.toml", cfg.Theme); err != nil {
+			if err := config.Save(paths.ConfigFile, cfg); err != nil {
 				return err
 			}
 		}
-		fmt.Printf("Theme primary: %s\nConfig: %s\nTheme file: %s\n", cfg.Theme.Primary, paths.ConfigFile, "theme.toml")
+		fmt.Printf("Theme primary: %s\nConfig: %s\n", cfg.Theme.Primary, paths.ConfigFile)
 		return nil
 	case "man":
 		return writeMan(cli.Man.Output)
@@ -138,15 +164,45 @@ func Run(ctx *kong.Context, cli *CLI) error {
 	}
 }
 
+// migrateSecret promotes a legacy or embedded setting into encrypted SQLite storage.
+func migrateSecret(databasePath, name, fallback string, key []byte, preferFallback bool) (string, bool, error) {
+	stored, found, err := state.GetSecret(databasePath, name, key)
+	if err != nil {
+		if fallback == "" || !preferFallback {
+			return "", false, err
+		}
+		if saveErr := state.SetSecret(databasePath, name, fallback, key); saveErr != nil {
+			return "", false, fmt.Errorf("replace unreadable %s in encrypted local database: %w", name, saveErr)
+		}
+		return fallback, true, nil
+	}
+	if preferFallback && fallback != "" {
+		if err := state.SetSecret(databasePath, name, fallback, key); err != nil {
+			return "", false, fmt.Errorf("replace %s in encrypted local database: %w", name, err)
+		}
+		return fallback, true, nil
+	}
+	if found {
+		return stored, false, nil
+	}
+	if fallback == "" {
+		return "", false, nil
+	}
+	if err := state.SetSecret(databasePath, name, fallback, key); err != nil {
+		return "", false, fmt.Errorf("store %s in encrypted local database: %w", name, err)
+	}
+	return fallback, true, nil
+}
+
 // login obtains an authorization code interactively and saves the returned token.
-func login(cfg config.Config, path string, palette output.Palette) error {
-	if cfg.ClientID == "" {
-		return errors.New("set client_id in config.toml or internal/config/config.go")
+func login(databasePath string, key []byte, palette output.Palette) error {
+	if config.DefaultClientID == "" {
+		return errors.New("AniList client ID is empty; configure internal/config/credentials.go before building")
 	}
-	if cfg.ClientSecret == "" {
-		return errors.New("set client_secret in config.toml or internal/config/config.go before using the authorization-code flow")
+	if config.DefaultClientSecret == "" {
+		return errors.New("AniList client secret is empty; configure internal/config/credentials.go before building")
 	}
-	fmt.Println(palette.Label.Render("Open and authorize:"), auth.AuthorizationURL(cfg.ClientID, config.RedirectURL))
+	fmt.Println(palette.Label.Render("Open and authorize:"), auth.AuthorizationURL(config.DefaultClientID, config.RedirectURL))
 	fmt.Print("Paste the authorization code or redirected URL: ")
 	var input string
 	if _, err := fmt.Scanln(&input); err != nil {
@@ -154,15 +210,14 @@ func login(cfg config.Config, path string, palette output.Palette) error {
 	}
 	code := auth.ParseCode(input)
 	stop := output.StartSpinner("Exchanging AniList authorization code", palette.Spinner)
-	token, err := auth.ExchangeCode(cfg.ClientID, cfg.ClientSecret, config.RedirectURL, code)
+	token, err := auth.ExchangeCode(config.DefaultClientID, config.DefaultClientSecret, config.RedirectURL, code)
 	stop()
 	if err != nil {
 		return err
 	}
-	cfg.AccessToken = token
-	if err := config.Save(path, cfg); err != nil {
+	if err := state.SetSecret(databasePath, "anilist_access_token", token, key); err != nil {
 		return err
 	}
-	fmt.Println(palette.OK.Render("✓ Access token saved to your user config"))
+	fmt.Println(palette.OK.Render("✓ Access token encrypted and saved to local database"))
 	return nil
 }

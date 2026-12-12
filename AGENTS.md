@@ -5,8 +5,8 @@ Chibi is the Golang based local-first AniList CLI. The CLI behavior, local state
 ## Non-negotiable rules
 
 1. **All AniList GraphQL goes through `internal/anilist.Client`.** Never bypass its request pacing or rate-limit handling. No parallel requests that skip the shared pacer.
-2. **Never write new state to `state.json`.** Local state is SQLite (`state.db`). `state.json` is read only for one-time legacy migration and must be preserved as a backup.
-3. **Never commit or log credentials.** Never expose access tokens, authorization codes, actual OAuth credentials, AUR keys, or private notes in source, docs, fixtures, or logs. Release builds generate ignored `internal/config/credentials.go` from GitHub secrets using `credentials.go.example`; the embedded OAuth client ID and secret are extractable from public binaries and must be treated as public. Keep placeholders only in the example template.
+2. **Never write new state to `state.json`.** List data and encrypted secrets share SQLite in `state.db`; `state.json` is read only for one-time legacy migration and must be preserved as a backup.
+3. **Never commit or log credentials.** Never expose access tokens, authorization codes, actual OAuth credentials, AUR keys, or private notes in source, docs, fixtures, or logs. Release builds generate ignored `internal/config/credentials.go` from GitHub secrets using `credentials.go.example`; the embedded OAuth client ID, secret, and AES key are extractable from public binaries and must be treated as public. Keep placeholders only in the example template.
 4. **CLI changes require doc changes.** Any new or changed command, alias, flag, default, or workflow must update the man page source, shell completions, and (when relevant) the README and `docs/` site. See [Keeping docs in sync](#keeping-docs-in-sync).
 5. **Parameterized SQL only.** Never concatenate user input (titles, notes, search terms) into SQL or GraphQL query text.
 6. **Tests must be hermetic.** Use `t.TempDir()` for SQLite and config files, and stub HTTP clients. Tests must never read or modify a real config directory or state database, and must not hit the network.
@@ -19,21 +19,21 @@ Chibi is the Golang based local-first AniList CLI. The CLI behavior, local state
 - `internal/app`: Kong command definitions, dispatch, and workflows (auth, lists, sync, help, completions, man page, MCP).
 - `internal/anilist`: GraphQL HTTP client and request pacing.
 - `internal/auth`: OAuth authorization URL, code parsing, token exchange.
-- `internal/config`: OAuth/theme config, platform config paths, secure file writes.
-- `internal/config/credentials.go.example`: template used to inject OAuth defaults into CI and tagged release binaries. The generated `credentials.go` is ignored.
+- `internal/config`: OAuth/theme config, platform config paths, embedded or local AES key management, secure file writes.
+- `internal/config/credentials.go.example`: template used to inject OAuth defaults and the AES key into CI and tagged release binaries. The generated `credentials.go` is ignored.
 - `internal/output`: themed terminal output, responsive layout, JSON display, spinners.
-- `internal/state`: SQLite persistence, schema/indexes, legacy JSON import, local entries, pending edits, saved pre-edit values.
+- `internal/state`: SQLite persistence, schema/indexes, encrypted secrets, legacy JSON import, local entries, pending edits, saved pre-edit values.
 - `man/chibi.1`: **generated**, checked-in roff manual. Do not hand-edit.
-- `theme.toml`: sample/default semantic color theme.
+- `config.toml.example`: sample config with the inline semantic color theme.
 - `docs/`: VitePress documentation site.
 - `Taskfile.yml`: root Task workflows for Go, the manual, and VitePress.
 - `.github/workflows/ci.yml` and `.github/workflows/release.yml`: branch validation and tag-based release automation.
 - `.goreleaser.yaml`: cross-platform archives and Linux package configuration.
 - `internal/version`: version string embedded in CLI and MCP server metadata.
 - `scripts/version.sh`: local version derivation.
-- `scripts/generate-credentials.py`: generate ignored OAuth defaults from CI/release secrets.
+- `scripts/generate-credentials.py`: generate ignored OAuth defaults and AES key from CI/release secrets.
 - `scripts/publish-aur-git.sh`: update the source-built AUR package on validated branch pushes.
-- `packaging/aur/chibi-cli-git/PKGBUILD`: source-built Arch Linux package following the `v2` branch.
+- `packaging/aur/chibi-cli-git/PKGBUILD`: source-built Arch Linux package following the `main` branch.
 
 ## Commands
 
@@ -87,16 +87,17 @@ Do not commit the locally built `./chibi` binary (it is gitignored). When depend
 - **Shell completions** live in `internal/app/docs.go`. Update them with every command or flag change.
 - **Help text** is customized in `internal/app/help.go`. Keep descriptions concise; update command tags when adding or renaming commands.
 - **README.md**: update when build steps, public workflows, storage behavior, or supported features change.
-- **`docs/` site**: keep aligned with current CLI behavior. Use Node 22+; `cd docs && npm ci`, then `npm run docs:dev` locally and `npm run docs:build` to verify. Cloudflare Pages uses `docs` as root and `.vitepress/dist` as output.
+- **`CONTRIBUTING.md`**: keep contribution workflow, review expectations, and project AI disclosure current.
+- **`docs/` site**: keep aligned with current CLI behavior. Build and development instructions belong in `docs/guide/build.md`. Use Node 22+; `cd docs && npm ci`, then `npm run docs:dev` locally and `npm run docs:build` to verify. Cloudflare Pages uses `docs` as root and `.vitepress/dist` as output.
 - For a CLI change, also verify root help and the affected subcommand's help output.
 
 ## GitHub Actions and releases
 
-- The active rewrite branch is currently `v2`. CI runs for pull requests targeting `v2`, pushes to `v2`, and manual dispatch. Update these branch filters when the branch changes.
+- CI runs for pull requests targeting `main`, pushes to `main`, and manual dispatch. Update these branch filters when the branch changes.
 - CI checks Go formatting, runs `task check`, verifies the generated man page is current, and builds the VitePress documentation.
-- Every validated push to `v2` updates the source-built `chibi-cli-git` AUR package through `scripts/publish-aur-git.sh`, when `AUR_KEY` is configured. The PKGBUILD follows the active `v2` branch in `packaging/aur/chibi-cli-git/`.
+- Every validated push to `main` updates the source-built `chibi-cli-git` AUR package through `scripts/publish-aur-git.sh`, when `AUR_KEY` is configured. The PKGBUILD follows the `main` branch in `packaging/aur/chibi-cli-git/`.
 - Version tags matching `v*` trigger the validated GoReleaser release workflow. It builds Linux, macOS, and Windows archives for amd64 and arm64, Linux `.deb` and `.rpm` packages for amd64 and arm64, and SHA-256 checksums. When the `AUR_KEY` repository secret is configured, GoReleaser publishes the prebuilt `chibi-cli-bin` package.
-- CI branch pushes and the release workflow require `ANILIST_CLIENT_ID` and `ANILIST_CLIENT_SECRET` repository secrets. They generate ignored `internal/config/credentials.go` from the template before Go builds. Pull request validation intentionally uses empty source defaults so forked PRs do not need secrets. The generated file must never be printed, committed, or uploaded separately from compiled artifacts.
+- CI branch pushes and the release workflow require `ANILIST_CLIENT_ID`, `ANILIST_CLIENT_SECRET`, and a stable `CHIBI_TOKEN_ENCRYPTION_KEY` repository secret (32 raw bytes or 64 hexadecimal characters). They generate ignored `internal/config/credentials.go` from the template before Go builds. Keep the encryption key unchanged across releases so existing database secrets remain readable. Source builds without an embedded key create `token.key` in the private user config directory; back it up alongside `state.db`. Pull request validation intentionally uses empty source defaults so forked PRs do not need secrets. The generated file must never be printed, committed, or uploaded separately from compiled artifacts.
 - Keep the CLI `--version` output and MCP implementation version sourced from `internal/version.Version`. Exact `vX.Y.Z` release tags embed unchanged. Other commits embed as `<latest reachable version tag>-<short commit hash>` with a `v` prefix (including legacy numeric tags without a prefix), or `v0.0.0-<short hash>` when no numeric version tag is reachable.
 - CI validates GoReleaser configuration with `goreleaser check`. Release archives, Linux packages, checksums, and binary AUR package metadata are configured in `.goreleaser.yaml`.
 - Keep AUR package metadata and build instructions aligned with the Go module path, embedded version variable, install paths, and current release artifacts. Never commit an AUR SSH key; provide it through the `AUR_KEY` GitHub Actions secret.
@@ -108,7 +109,7 @@ Do not commit the locally built `./chibi` binary (it is gitignored). When depend
 - Title-target commands must retain multi-word positional handling and the fuzzy-match ambiguity safeguards.
 - Keep absolute progress distinct from `--increment`, reject conflicting flags, and preserve unspecified fields when editing an existing entry.
 - Validate input at command boundaries.
-- Keep output readable in narrow terminals, ANSI-aware, and consistent with the semantic palette in `internal/output` and `theme.toml`. Preserve the JSON option wherever a command already offers one.
+- Keep output readable in narrow terminals, ANSI-aware, and consistent with the semantic palette in `internal/output` and the `[theme]` section of `config.toml`. Preserve the JSON option wherever a command already offers one.
 
 ## MCP (`chibi mcp`)
 
@@ -123,7 +124,7 @@ Do not commit the locally built `./chibi` binary (it is gitignored). When depend
 - Preserve entry ordering and the media-type, ID, status, and title lookup indexes when changing queries or schema.
 - Schema changes need a safe migration that preserves existing state and staged changes. Never silently recreate or discard a user's database.
 - Pending changes and their original values are paired data. Preserve the originals needed by `diff` and `prune`; if originals are unavailable, report that limitation instead of claiming values were restored.
-- Permissions: database and OAuth config files `0600`, user config directory `0700`.
+- Permissions: database, OAuth config, and source-build `token.key` files `0600`; user config directory `0700`. Back up `token.key` with `state.db` when source builds are used.
 
 ## AniList API and auth
 

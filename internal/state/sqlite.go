@@ -19,6 +19,10 @@ CREATE TABLE IF NOT EXISTS metadata (
 	key TEXT PRIMARY KEY,
 	value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS secrets (
+	name TEXT PRIMARY KEY,
+	value BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS state_entries (
 	collection TEXT NOT NULL,
 	media_type TEXT NOT NULL,

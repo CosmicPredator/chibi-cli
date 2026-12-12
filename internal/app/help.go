@@ -38,7 +38,6 @@ func helpPalette() output.Palette {
 	}
 	userConfig := filepath.Join(configDir, "chibi")
 	cfg := config.Load(filepath.Join(userConfig, "config.toml"))
-	config.LoadTheme(&cfg, filepath.Join(userConfig, "theme.toml"))
 	return output.Styles(cfg.Theme)
 }
 

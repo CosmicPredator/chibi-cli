@@ -1,9 +1,14 @@
-// Package config loads Chibi's private OAuth settings and configurable themes.
+// Package config loads Chibi's OAuth defaults, theme preferences, and encryption key.
 package config
 
 import (
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/pelletier/go-toml/v2"
 )
@@ -13,10 +18,67 @@ import (
 var (
 	DefaultClientID     = ""
 	DefaultClientSecret = ""
+	TokenEncryptionKey  = "" // Embedded AES key; source builds generate a private local key.
 )
 
 // RedirectURL must match the redirect URI registered with AniList.
 const RedirectURL = "https://anilist.co/api/v2/oauth/pin"
+
+// EncryptionKey returns the embedded key or creates a private local key for source builds.
+func EncryptionKey(configDir string) ([]byte, error) {
+	if TokenEncryptionKey != "" {
+		if len(TokenEncryptionKey) == 64 {
+			key, err := hex.DecodeString(TokenEncryptionKey)
+			if err == nil {
+				return key, nil
+			}
+		}
+		key := []byte(TokenEncryptionKey)
+		if len(key) != 32 {
+			return nil, fmt.Errorf("token encryption key must be 32 bytes or 64 hexadecimal characters (got %d bytes)", len(key))
+		}
+		return key, nil
+	}
+	return localEncryptionKey(filepath.Join(configDir, "token.key"))
+}
+
+// localEncryptionKey loads or securely creates the source-build AES key file.
+func localEncryptionKey(path string) ([]byte, error) {
+	key, err := os.ReadFile(path)
+	if err == nil {
+		if len(key) != 32 {
+			return nil, fmt.Errorf("local token encryption key at %s must contain exactly 32 bytes", path)
+		}
+		if err := os.Chmod(path, 0600); err != nil {
+			return nil, fmt.Errorf("secure local token encryption key: %w", err)
+		}
+		return key, nil
+	}
+	if !os.IsNotExist(err) {
+		return nil, fmt.Errorf("read local token encryption key: %w", err)
+	}
+	key = make([]byte, 32)
+	if _, err := io.ReadFull(rand.Reader, key); err != nil {
+		return nil, fmt.Errorf("generate local token encryption key: %w", err)
+	}
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if os.IsExist(err) {
+		return localEncryptionKey(path)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("create local token encryption key: %w", err)
+	}
+	if _, err = file.Write(key); err == nil {
+		err = file.Sync()
+	}
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return nil, fmt.Errorf("write local token encryption key: %w", err)
+	}
+	return key, nil
+}
 
 // Theme contains the semantic terminal colors used by Chibi's output.
 type Theme struct {
@@ -44,12 +106,10 @@ func DefaultTheme() Theme {
 	}
 }
 
-// Config holds OAuth credentials, the saved token, and configured colors.
+// Config holds the legacy plaintext token and configured theme.
 type Config struct {
-	ClientID     string `toml:"client_id"`     // OAuth application client ID.
-	ClientSecret string `toml:"client_secret"` // OAuth application client secret.
-	AccessToken  string `toml:"access_token"`  // Saved AniList bearer token.
-	Theme        Theme  `toml:"theme"`         // Inline theme overrides.
+	AccessToken string `toml:"access_token,omitempty"` // Legacy plaintext token, migrated to SQLite.
+	Theme       Theme  `toml:"theme"`                  // Inline theme overrides.
 }
 
 // Paths names the files stored in Chibi's user configuration directory.
@@ -57,7 +117,6 @@ type Paths struct {
 	Dir        string // Private per-user Chibi directory.
 	ConfigFile string // OAuth configuration path.
 	StateFile  string // SQLite database path.
-	ThemeFile  string // Per-user theme path.
 }
 
 // UserPaths creates and returns the platform-specific Chibi config paths.
@@ -70,86 +129,22 @@ func UserPaths() (Paths, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return Paths{}, err
 	}
-	return Paths{Dir: dir, ConfigFile: filepath.Join(dir, "config.toml"), StateFile: filepath.Join(dir, "state.db"), ThemeFile: filepath.Join(dir, "theme.toml")}, nil
+	return Paths{Dir: dir, ConfigFile: filepath.Join(dir, "config.toml"), StateFile: filepath.Join(dir, "state.db")}, nil
 }
 
 // Load reads a TOML config file, falling back to empty credentials and defaults.
 func Load(path string) Config {
-	cfg := Config{
-		ClientID: DefaultClientID, ClientSecret: DefaultClientSecret,
-		Theme: DefaultTheme(),
-	}
+	cfg := Config{Theme: DefaultTheme()}
 	if data, err := os.ReadFile(path); err == nil {
 		_ = toml.Unmarshal(data, &cfg)
-	}
-	if cfg.ClientID == "" {
-		cfg.ClientID = DefaultClientID
-	}
-	if cfg.ClientSecret == "" {
-		cfg.ClientSecret = DefaultClientSecret
 	}
 	return cfg
 }
 
-// LoadTheme overlays the working-directory theme, or the user's theme if absent.
-func LoadTheme(cfg *Config, userTheme string) {
-	path := userTheme
-	if _, err := os.Stat("theme.toml"); err == nil {
-		path = "theme.toml"
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return
-	}
-	var theme Theme
-	if toml.Unmarshal(data, &theme) != nil {
-		return
-	}
-	mergeTheme(&cfg.Theme, theme)
-}
-
-// mergeTheme copies only the non-empty color keys from src into dst.
-func mergeTheme(dst *Theme, src Theme) {
-	if src.Primary != "" {
-		dst.Primary = src.Primary
-	}
-	if src.Success != "" {
-		dst.Success = src.Success
-	}
-	if src.Warning != "" {
-		dst.Warning = src.Warning
-	}
-	if src.Error != "" {
-		dst.Error = src.Error
-	}
-	if src.TableHeader != "" {
-		dst.TableHeader = src.TableHeader
-	}
-	if src.TableID != "" {
-		dst.TableID = src.TableID
-	}
-	if src.TableFormat != "" {
-		dst.TableFormat = src.TableFormat
-	}
-	if src.TableMetric != "" {
-		dst.TableMetric = src.TableMetric
-	}
-	if src.TableRepeating != "" {
-		dst.TableRepeating = src.TableRepeating
-	}
-	if src.KeyText != "" {
-		dst.KeyText = src.KeyText
-	}
-	if src.ValueText != "" {
-		dst.ValueText = src.ValueText
-	}
-	if src.Spinner != "" {
-		dst.Spinner = src.Spinner
-	}
-}
-
 // Save writes configuration as TOML with private file permissions.
 func Save(path string, cfg Config) error {
+	// Secrets belong in the encrypted SQLite secrets table, never in TOML.
+	cfg.AccessToken = ""
 	data, err := toml.Marshal(cfg)
 	if err != nil {
 		return err
@@ -157,13 +152,22 @@ func Save(path string, cfg Config) error {
 	return AtomicWrite(path, data, 0600)
 }
 
-// SaveTheme writes theme colors as TOML with private file permissions.
-func SaveTheme(path string, theme Theme) error {
-	data, err := toml.Marshal(theme)
+// HasPlaintextSecrets reports whether a TOML file still contains non-empty credentials.
+func HasPlaintextSecrets(path string) bool {
+	data, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return false
 	}
-	return AtomicWrite(path, data, 0600)
+	var values map[string]any
+	if toml.Unmarshal(data, &values) != nil {
+		return false
+	}
+	for _, name := range []string{"client_id", "client_secret", "access_token"} {
+		if value, ok := values[name].(string); ok && strings.TrimSpace(value) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // AtomicWrite replaces path through a same-directory temporary file.

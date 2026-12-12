@@ -1,10 +1,9 @@
-# Copy to ~/.config/chibi/theme.toml to customize output colors.
+# Copy to your Chibi user config directory as config.toml.
+[theme]
 primary = "#7C5CFC"
 success = "#20C997"
 warning = "#F0AD4E"
 error = "#FF6B6B"
-
-# Semantic roles used by the aligned tables, detail views, and spinners.
 table_header = "#B48EAD"
 table_id = "#88C0D0"
 table_format = "#A3BE8C"
