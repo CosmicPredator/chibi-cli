@@ -20,7 +20,8 @@ builds:
       - -s -w -X github.com/CosmicPredator/chibi/internal/version.Version={{ .Tag }}
 
 archives:
-  - formats: [tar.gz]
+  - id: chibi
+    formats: [tar.gz]
     format_overrides:
       - goos: windows
         formats: [zip]
@@ -81,12 +82,13 @@ winget:
     package_identifier: CosmicPredator.Chibi
     package_name: Chibi CLI
     short_description: A lightweight anime and manga tracker for AniList. Work locally, sync when you're ready, and bring your agent along.
+    license: GPL-3.0-only
     license_url: https://github.com/CosmicPredator/chibi-cli/blob/main/LICENSE.txt
     homepage: https://chibi-cli.pages.dev/
     publisher_url: https://github.com/CosmicPredator
     publisher_support_url: https://github.com/CosmicPredator/chibi-cli/issues
     default_locale: en-US
-    ids: [default]
+    ids: [chibi]
     tags: [anilist, anime, cli, manga]
     release_notes_url: https://github.com/CosmicPredator/chibi-cli/releases/tag/{{ .Tag }}
     skip_upload: '{{ eq .Env.WINGET_TOKEN "" }}'
