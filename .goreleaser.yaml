@@ -93,9 +93,13 @@ winget:
     release_notes_url: https://github.com/CosmicPredator/chibi-cli/releases/tag/{{ .Tag }}
     skip_upload: '{{ eq .Env.WINGET_TOKEN "" }}'
     repository:
-      owner: microsoft
+      owner: CosmicPredator
       name: winget-pkgs
       token: '{{ .Env.WINGET_TOKEN }}'
       pull_request:
         enabled: true
         token: '{{ .Env.WINGET_TOKEN }}'
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master
