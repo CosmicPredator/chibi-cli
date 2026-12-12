@@ -17,6 +17,11 @@ chibi \- Git-style local AniList list manager and anime/manga tracker
 .B chibi update
 .I ID-OR-TITLE...
 .RI [ options ]
+.br
+.B chibi theme list
+.br
+.B chibi theme set
+.I THEME COLOR
 .SH DESCRIPTION
 .B chibi
 is a terminal client for AniList. It downloads anime and manga lists into a local SQLite database, stages edits locally, and sends those edits to AniList only when requested. Local list browsing, filtering, title matching, diff, and prune do not make API requests.
@@ -34,15 +39,14 @@ to print the version embedded in the binary. Exact release tags print as
 ; builds from untagged commits append the short commit hash to the latest reachable version tag.
 .SH LOCAL WORKFLOW
 .IP "1." 4
-Configure an AniList OAuth application and run
-.BR "chibi auth login" .
-.IP "2." 4
 Run
-.B chibi pull
-to download both anime and manga lists. The default user is the authenticated AniList viewer; use
+.BR "chibi auth login" .
+A successful login automatically pushes staged changes and downloads both anime and manga lists. The default user is the authenticated AniList viewer; use
 .B --user
-to pull another public user's list.
-.IP "3." 4
+to pull another public user's list with a later
+.B chibi pull
+command.
+.IP "2." 4
 Browse with
 .BR "chibi ls" ,
 or stage edits with
@@ -50,12 +54,12 @@ or stage edits with
 or
 .BR "chibi list set" .
 Edits remain local.
-.IP "4." 4
+.IP "3." 4
 Review pending edits with
 .B chibi diff
 and inspect the pending count and last pull time with
 .BR "chibi status" .
-.IP "5." 4
+.IP "4." 4
 Run
 .B chibi push
 to send staged edits, or
@@ -67,7 +71,7 @@ refuses to replace a state that has staged edits. Push, sync, or discard the pen
 .SH COMMANDS
 .TP
 .B auth login
-Prints AniList's authorization URL, then prompts for the authorization code or the redirected URL. Chibi exchanges the code and saves the token in the user configuration.
+Prints AniList's authorization URL, then prompts for the authorization code or the redirected URL. Chibi exchanges the code, saves the token encrypted in the local SQLite database, then pushes any staged edits and downloads fresh anime and manga lists.
 .TP
 .B auth logout
 Removes the encrypted access token from the local SQLite database.
@@ -162,12 +166,14 @@ to mark the request as a mutation; the document must begin with the GraphQL
 .B mutation
 keyword. The command prints the returned data as indented JSON.
 .TP
-.B config
-Displays the active primary theme color and configuration paths. An optional
-.I COLOR
-argument sets the primary color in the user's
+.B theme list
+Displays all configured theme colors and the configuration path.
+.TP
+.B theme set
+.I THEME COLOR
+Sets the requested semantic theme color in the user's
 .I config.toml
-file.
+file. Theme keys are primary, success, warning, error, table_header, table_id, table_format, table_metric, table_repeating, key_text, value_text, or spinner; keys are case-insensitive and underscores or hyphens are accepted. If the file contains invalid TOML, Chibi reports the parse error without overwriting it.
 .TP
 .B man
 Prints this manual in roff format. Use
@@ -309,7 +315,7 @@ Type values accept uppercase or lowercase.
 .PP
 At least one field must be supplied. Absolute progress must be nonnegative; scores must be from 0 to 100. Existing status, progress, score, and notes are retained when their corresponding options are omitted. The title or ID and selected media type determine which local entry is staged.
 .SH API BEHAVIOR
-GraphQL requests use AniList's public endpoint over HTTPS. The client spaces requests by at least 2.1 seconds and reports the server's Retry-After value when a rate-limit error occurs; if the server omits Retry-After, the message recommends waiting 60 seconds. Network commands include auth login, media search/show, query, pull, push, sync, and MCP operations that call AniList. Local list display, update staging, diff, status, prune, and config do not make API requests. Pull and push require an access token; public media search/show and query can run without one.
+GraphQL requests use AniList's public endpoint over HTTPS. The client spaces requests by at least 2.1 seconds and reports the server's Retry-After value when a rate-limit error occurs; if the server omits Retry-After, the message recommends waiting 60 seconds. Network commands include auth login, media search/show, query, pull, push, sync, and MCP operations that call AniList. Local list display, update staging, diff, status, prune, and theme commands do not make API requests. Pull and push require an access token; public media search/show and query can run without one.
 .SH STORAGE
 Configuration is stored in the operating system's user configuration directory under
 .IR chibi .
@@ -357,14 +363,16 @@ and
 .BR spinner .
 The project ships a sample
 .I config.toml.example
-with semantic color keys for status colors, table headers, IDs, metrics, detail labels and values, and spinners. Colors are TOML strings containing terminal color values such as hex values. The
-.B config COLOR
-shortcut changes the primary color in the user configuration file.
+with semantic color keys for status colors, table headers, IDs, metrics, detail labels and values, and spinners. Colors are TOML strings containing terminal color values such as hex values. Use
+.B chibi theme set primary COLOR
+to change the primary color from the command line.
 .SH EXAMPLES
 .nf
 chibi                         # show help
-chibi auth login              # authorize and save a token
-chibi pull                    # download your lists
+chibi auth login              # authorize and sync your lists
+chibi pull                    # download your lists again
+chibi theme list              # show every theme color
+chibi theme set success COLOR # change the success color
 chibi ls                      # show currently watching anime
 chibi ls --type manga --status all --sort score
 chibi ls --search "blue box" --min-progress 3

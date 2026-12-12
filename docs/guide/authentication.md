@@ -14,7 +14,9 @@ Only commands that need your account require an access token. Public media searc
 chibi auth login
 ```
 
-Chibi prints an authorization URL and waits for the code. Open the URL in a browser, approve access, then copy the code from the AniList page. You can paste either the code itself or the full redirect URL. Chibi exchanges it for a token and stores it encrypted in the `secrets` table in `state.db` using AES-256-GCM.
+Chibi prints an authorization URL and waits for the code. Open the URL in a browser, approve access, then copy the code from the AniList page. You can paste either the code itself or the full redirect URL. Chibi exchanges it for a token, stores it encrypted in the `secrets` table in `state.db` using AES-256-GCM, then automatically runs sync: it pushes any staged edits and downloads a fresh list snapshot.
+
+If the automatic sync fails, the token remains saved; fix the reported issue and retry with `chibi sync` or `chibi pull`.
 
 The encryption key is embedded in release binaries and can be extracted. It helps prevent casual inspection of the database, but does not protect data from someone who has the matching executable. Keep both the executable and database private. CI requires a stable `CHIBI_TOKEN_ENCRYPTION_KEY` secret; changing it makes existing encrypted values unreadable.
 

@@ -1,6 +1,6 @@
 # Quick start
 
-Chibi keeps a local SQLite snapshot of your AniList lists. The short version is: install Chibi, sign in, pull once, then browse and stage changes locally.
+Chibi keeps a local SQLite snapshot of your AniList lists. Install Chibi and sign in; login automatically syncs your lists so you can start browsing and staging changes locally.
 
 ## Install
 
@@ -24,17 +24,11 @@ Start login:
 chibi auth login
 ```
 
-Open the printed AniList URL, authorize the app, then paste the authorization code or the complete redirected URL into Chibi. The access token is saved locally; never paste it into an issue or share it in chat.
+Open the printed AniList URL, authorize the app, then paste the authorization code or the complete redirected URL into Chibi. Chibi stores the access token encrypted locally and automatically syncs your lists; never paste the token into an issue or share it in chat.
 
-## Pull and browse
+## Browse
 
-Download your anime and manga lists:
-
-```sh
-chibi pull
-```
-
-Then show currently watching anime (the default):
+After login has synced your anime and manga lists, show currently watching anime (the default):
 
 ```sh
 chibi ls

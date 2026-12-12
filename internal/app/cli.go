@@ -53,7 +53,7 @@ type CLI struct {
 	Push       PushCmd          `cmd:"" aliases:"publish" help:"Apply staged changes to AniList"`
 	Sync       SyncCmd          `cmd:"" aliases:"refresh" help:"Push staged changes, then download fresh state"`
 	Prune      PruneCmd         `cmd:"" aliases:"discard,reset" help:"Discard staged local changes and restore the saved entries"`
-	Config     ConfigCmd        `cmd:"" help:"View or configure terminal theme colors"`
+	Theme      ThemeCmd         `cmd:"" help:"Manage terminal theme colors"`
 	Man        ManCmd           `cmd:"" help:"Print or write the chibi manual"`
 	Completion CompletionCmd    `cmd:"" help:"Generate shell completion scripts"`
 	MCP        MCPCmd           `cmd:"" help:"Start the agent-ready MCP server over stdio"`
@@ -61,7 +61,7 @@ type CLI struct {
 
 // AuthCmd groups commands for managing the AniList session.
 type AuthCmd struct {
-	Login  AuthLoginCmd  `cmd:"" help:"Authorize chibi with AniList"`
+	Login  AuthLoginCmd  `cmd:"" help:"Authorize with AniList and sync your lists"`
 	Logout AuthLogoutCmd `cmd:"" help:"Clear the saved AniList token"`
 	Status AuthStatusCmd `cmd:"" help:"Check whether an AniList token is configured"`
 }
@@ -154,9 +154,19 @@ type SyncCmd struct{}
 // PruneCmd clears pending changes and restores known original values.
 type PruneCmd struct{}
 
-// ConfigCmd inspects or changes the current theme's primary color.
-type ConfigCmd struct {
-	Theme string `arg:"" optional:""`
+// ThemeCmd groups theme listing and updates.
+type ThemeCmd struct {
+	List ThemeListCmd `cmd:"" help:"List configured theme colors"`
+	Set  ThemeSetCmd  `cmd:"" help:"Set a theme color"`
+}
+
+// ThemeListCmd displays all configured semantic colors.
+type ThemeListCmd struct{}
+
+// ThemeSetCmd sets one configured semantic color.
+type ThemeSetCmd struct {
+	Key   string `arg:"" help:"Theme key (primary, success, warning, error, table_header, table_id, table_format, table_metric, table_repeating, key_text, value_text, spinner)"`
+	Color string `arg:"" help:"Color value"`
 }
 
 // ManCmd prints the generated manual or writes it to a file.

@@ -28,6 +28,7 @@ Chibi is the Golang based local-first AniList CLI. The CLI behavior, local state
 - `docs/`: VitePress documentation site.
 - `Taskfile.yml`: root Task workflows for Go, the manual, and VitePress.
 - `.github/workflows/ci.yml` and `.github/workflows/release.yml`: branch validation and tag-based release automation.
+- `RELEASE_NOTES.md`: description passed to GoReleaser for each GitHub release. When asked to update it, replace the file contents rather than appending to existing notes.
 - `.goreleaser.yaml`: cross-platform archives and Linux package configuration.
 - `internal/version`: version string embedded in CLI and MCP server metadata.
 - `scripts/version.sh`: local version derivation.
@@ -96,16 +97,17 @@ Do not commit the locally built `./chibi` binary (it is gitignored). When depend
 - CI runs for pull requests targeting `main`, pushes to `main`, and manual dispatch. Update these branch filters when the branch changes.
 - CI checks Go formatting, runs `task check`, verifies the generated man page is current, and builds the VitePress documentation.
 - Every validated push to `main` updates the source-built `chibi-cli-git` AUR package through `scripts/publish-aur-git.sh`, when `AUR_KEY` is configured. The PKGBUILD follows the `main` branch in `packaging/aur/chibi-cli-git/`.
-- Version tags matching `v*` trigger the validated GoReleaser release workflow. It builds Linux, macOS, and Windows archives for amd64 and arm64, Linux `.deb` and `.rpm` packages for amd64 and arm64, and SHA-256 checksums. When the `AUR_KEY` repository secret is configured, GoReleaser publishes the prebuilt `chibi-cli-bin` package.
+- Version tags matching `v*` trigger the validated GoReleaser release workflow. It passes `RELEASE_NOTES.md` as the complete release description and replaces existing release notes. It builds Linux and macOS tar.gz archives, Windows zip archives for amd64 and arm64, Linux `.deb` and `.rpm` packages for amd64 and arm64, and SHA-256 checksums. When `AUR_KEY` is configured, GoReleaser publishes the prebuilt `chibi-cli-bin` package. When `WINGET_TOKEN` is configured, it generates the `CosmicPredator.Chibi` manifest and opens a pull request against `microsoft/winget-pkgs`; without the secret it skips Winget publishing.
 - CI branch pushes and the release workflow require `ANILIST_CLIENT_ID`, `ANILIST_CLIENT_SECRET`, and a stable `CHIBI_TOKEN_ENCRYPTION_KEY` repository secret (32 raw bytes or 64 hexadecimal characters). They generate ignored `internal/config/credentials.go` from the template before Go builds. Keep the encryption key unchanged across releases so existing database secrets remain readable. Source builds without an embedded key create `token.key` in the private user config directory; back it up alongside `state.db`. Pull request validation intentionally uses empty source defaults so forked PRs do not need secrets. The generated file must never be printed, committed, or uploaded separately from compiled artifacts.
 - Keep the CLI `--version` output and MCP implementation version sourced from `internal/version.Version`. Exact `vX.Y.Z` release tags embed unchanged. Other commits embed as `<latest reachable version tag>-<short commit hash>` with a `v` prefix (including legacy numeric tags without a prefix), or `v0.0.0-<short hash>` when no numeric version tag is reachable.
-- CI validates GoReleaser configuration with `goreleaser check`. Release archives, Linux packages, checksums, and binary AUR package metadata are configured in `.goreleaser.yaml`.
+- CI validates GoReleaser configuration with `goreleaser check`. Release archives, Linux packages, checksums, and AUR and Winget publishing are configured in `.goreleaser.yaml`. Store a GitHub token with permission to create branches and pull requests in `microsoft/winget-pkgs` as the `WINGET_TOKEN` repository secret.
 - Keep AUR package metadata and build instructions aligned with the Go module path, embedded version variable, install paths, and current release artifacts. Never commit an AUR SSH key; provide it through the `AUR_KEY` GitHub Actions secret.
 
 ## CLI conventions
 
 - Keep typed enums for media type, list status, and sort order. Keep accepted lower-case forms in Kong tags so users can type either case.
 - Document aliases, shorthand flags, defaults, validation, and whether the command uses the network.
+- Theme settings live in the `[theme]` section of `config.toml`. `chibi theme list` lists semantic colors; `chibi theme set KEY COLOR` updates a supported key. Keep its help, shell completions, manual, and docs aligned.
 - Title-target commands must retain multi-word positional handling and the fuzzy-match ambiguity safeguards.
 - Keep absolute progress distinct from `--increment`, reject conflicting flags, and preserve unspecified fields when editing an existing entry.
 - Validate input at command boundaries.
@@ -131,7 +133,7 @@ Do not commit the locally built `./chibi` binary (it is gitignored). When depend
 - Keep the OAuth redirect URI consistent with the AniList app setup, and document any flow changes in the manual.
 - Keep GraphQL query documents limited to fields the command uses. Pass values as variables.
 - Do not add retries that could duplicate mutations without considering partial success.
-- **Offline vs. network:** local list viewing, staging, `diff`, and `prune` must stay offline. Only pull, push, and sync talk to AniList.
+- **Offline vs. network:** local list viewing, staging, `diff`, and `prune` must stay offline. Pull, push, sync, and auth login talk to AniList; login runs sync after saving a token.
 
 ## Go conventions (project-specific)
 

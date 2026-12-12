@@ -58,7 +58,10 @@ func Run(ctx *kong.Context, cli *CLI) error {
 			return err
 		}
 	}
-	cfg := config.Load(paths.ConfigFile)
+	cfg, err := config.Load(paths.ConfigFile)
+	if err != nil {
+		return err
+	}
 	key, err := config.EncryptionKey(paths.Dir)
 	if err != nil {
 		return err
@@ -138,20 +141,23 @@ func Run(ctx *kong.Context, cli *CLI) error {
 	case "push":
 		return push(client, paths.StateFile, palette)
 	case "sync":
-		if err := push(client, paths.StateFile, palette); err != nil {
-			return err
-		}
-		return pull(client, paths.StateFile, PullCmd{}, palette)
+		return syncLists(client, paths.StateFile, palette)
 	case "prune", "discard", "reset":
 		return prune(paths.StateFile, palette)
-	case "config":
-		if cli.Config.Theme != "" {
-			cfg.Theme.Primary = cli.Config.Theme
-			if err := config.Save(paths.ConfigFile, cfg); err != nil {
-				return err
-			}
+	case "theme list":
+		output.ThemeConfig(cfg.Theme, palette)
+		fmt.Printf("Config: %s\n", paths.ConfigFile)
+		return nil
+	case "theme set":
+		if err := setThemeColor(&cfg.Theme, cli.Theme.Set.Key, cli.Theme.Set.Color); err != nil {
+			return err
 		}
-		fmt.Printf("Theme primary: %s\nConfig: %s\n", cfg.Theme.Primary, paths.ConfigFile)
+		if err := config.Save(paths.ConfigFile, cfg); err != nil {
+			return fmt.Errorf("save theme color: %w", err)
+		}
+		updatedKey, _ := themeKey(cli.Theme.Set.Key)
+		fmt.Println(palette.OK.Render("✓ Updated theme color: " + updatedKey))
+		fmt.Printf("Config: %s\n", paths.ConfigFile)
 		return nil
 	case "man":
 		return writeMan(cli.Man.Output)
@@ -161,6 +167,56 @@ func Run(ctx *kong.Context, cli *CLI) error {
 		return runMCP(paths.StateFile, cfg, client)
 	default:
 		return fmt.Errorf("unsupported command %q", command)
+	}
+}
+
+// setThemeColor updates one semantic theme color from its TOML key name.
+func setThemeColor(theme *config.Theme, key, value string) error {
+	providedKey := key
+	key, ok := themeKey(providedKey)
+	if !ok {
+		return fmt.Errorf("unknown theme key %q; run chibi theme list to list supported keys", providedKey)
+	}
+	if strings.TrimSpace(value) == "" {
+		return errors.New("theme color cannot be empty")
+	}
+	switch key {
+	case "primary":
+		theme.Primary = value
+	case "success":
+		theme.Success = value
+	case "warning":
+		theme.Warning = value
+	case "error":
+		theme.Error = value
+	case "table_header":
+		theme.TableHeader = value
+	case "table_id":
+		theme.TableID = value
+	case "table_format":
+		theme.TableFormat = value
+	case "table_metric":
+		theme.TableMetric = value
+	case "table_repeating":
+		theme.TableRepeating = value
+	case "key_text":
+		theme.KeyText = value
+	case "value_text":
+		theme.ValueText = value
+	case "spinner":
+		theme.Spinner = value
+	}
+	return nil
+}
+
+// themeKey normalizes documented snake-case or kebab-case color keys.
+func themeKey(value string) (string, bool) {
+	key := strings.ReplaceAll(strings.ToLower(value), "-", "_")
+	switch key {
+	case "primary", "success", "warning", "error", "table_header", "table_id", "table_format", "table_metric", "table_repeating", "key_text", "value_text", "spinner":
+		return key, true
+	default:
+		return "", false
 	}
 }
 
@@ -219,5 +275,6 @@ func login(databasePath string, key []byte, palette output.Palette) error {
 		return err
 	}
 	fmt.Println(palette.OK.Render("✓ Access token encrypted and saved to local database"))
-	return nil
+	fmt.Println(palette.Label.Render("Syncing AniList lists..."))
+	return syncLists(anilist.New(token), databasePath, palette)
 }

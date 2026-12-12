@@ -149,3 +149,13 @@ func push(client *anilist.Client, path string, palette output.Palette) error {
 	fmt.Println(palette.OK.Render("✓ Staged changes pushed"))
 	return nil
 }
+
+// syncLists pushes staged edits before downloading a fresh anime and manga snapshot.
+func syncLists(client *anilist.Client, path string, palette output.Palette) error {
+	if err := push(client, path, palette); err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return pull(client, path, PullCmd{}, palette)
+}

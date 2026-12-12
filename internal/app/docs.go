@@ -21,9 +21,10 @@ func completion(shell string) error {
 	case "bash":
 		fmt.Print(`_chibi(){
   local cur="${COMP_WORDS[COMP_CWORD]}" prev="${COMP_WORDS[COMP_CWORD-1]}"
-	  local root='auth query gql media list ls watch watching pull fetch status diff changes update up push publish sync refresh prune discard reset config man completion mcp --version --help'
+	  local root='auth query gql media list ls watch watching pull fetch status diff changes update up push publish sync refresh prune discard reset theme man completion mcp --version --help'
   local auth='login logout status' media='search find show info' list='show view ls set edit stage' shells='bash zsh fish'
   local filters='--type --kind -t --status --state -s --search --title -q --min-score -m --max-score -M --min-progress -p --max-progress -P --sort --order -o --limit --count -n'
+  local theme_keys='primary success warning error table_header table-header table_id table-id table_format table-format table_metric table-metric table_repeating table-repeating key_text key-text value_text value-text spinner'
   if [[ $COMP_CWORD -eq 1 ]]; then COMPREPLY=( $(compgen -W "$root" -- "$cur") ); return; fi
   case "${COMP_WORDS[1]}" in
     auth) COMPREPLY=( $(compgen -W "$auth" -- "$cur") );;
@@ -40,18 +41,30 @@ func completion(shell string) error {
         *) COMPREPLY=( $(compgen -W "$filters" -- "$cur") );;
       esac;;
     completion) COMPREPLY=( $(compgen -W "$shells" -- "$cur") );;
+    theme)
+      if [[ $COMP_CWORD -eq 2 ]]; then COMPREPLY=( $(compgen -W 'list set' -- "$cur") );
+      elif [[ ${COMP_WORDS[2]} == set && $COMP_CWORD -eq 3 ]]; then COMPREPLY=( $(compgen -W "$theme_keys" -- "$cur") ); fi;;
   esac
 }; complete -F _chibi chibi
 `)
 	case "zsh":
 		fmt.Print(`#compdef chibi
-_arguments '--version[Print version information and quit]' '--help[Show help]' \\
-  '1:command:((auth\\:Authentication query\\:GraphQL gql\\:GraphQL media\\:Media list\\:Local-list ls\\:List watch\\:Watch watching\\:Watching pull\\:Download fetch\\:Fetch status\\:Status diff\\:Changes changes\\:Changes update\\:Update up\\:Update push\\:Push publish\\:Publish sync\\:Sync refresh\\:Refresh prune\\:Prune discard\\:Discard reset\\:Reset config\\:Theme man\\:Manual completion\\:Completions mcp\\:MCP-server))' \\
-  '2:subcommand:((login logout status search show set bash zsh fish))' \\
-  '*:arguments:_files'
+_chibi() {
+  local -a theme_keys
+  theme_keys=(primary success warning error table_header table-header table_id table-id table_format table-format table_metric table-metric table_repeating table-repeating key_text key-text value_text value-text spinner)
+  if [[ ${words[2]} == theme && ${words[3]} == set && $CURRENT -eq 4 ]]; then
+    _describe 'theme key or primary color' theme_keys
+    return
+  fi
+  _arguments '--version[Print version information and quit]' '--help[Show help]' \\
+    '1:command:((auth\\:Authentication query\\:GraphQL gql\\:GraphQL media\\:Media list\\:Local-list ls\\:List watch\\:Watch watching\\:Watching pull\\:Download fetch\\:Fetch status\\:Status diff\\:Changes changes\\:Changes update\\:Update up\\:Update push\\:Push publish\\:Publish sync\\:Sync refresh\\:Refresh prune\\:Prune discard\\:Discard reset\\:Reset theme\\:Theme man\\:Manual completion\\:Completions mcp\\:MCP-server))' \\
+    '2:subcommand:((login logout status search show set list bash zsh fish))' \\
+    '*:arguments:_files'
+}
+compdef _chibi chibi
 `)
 	case "fish":
-		fmt.Print(`complete -c chibi -f -n '__fish_use_subcommand' -a 'auth query gql media list ls watch watching pull fetch status diff changes update up push publish sync refresh prune discard reset config man completion mcp'
+		fmt.Print(`complete -c chibi -f -n '__fish_use_subcommand' -a 'auth query gql media list ls watch watching pull fetch status diff changes update up push publish sync refresh prune discard reset theme man completion mcp'
 complete -c chibi -l version -d 'Print version information and quit'
 complete -c chibi -f -n '__fish_seen_subcommand_from auth' -a 'login logout status'
 complete -c chibi -f -n '__fish_seen_subcommand_from media' -a 'search find show info'
@@ -65,6 +78,8 @@ complete -c chibi -f -n '__fish_seen_subcommand_from ls watch watching' -l sort 
 complete -c chibi -f -n '__fish_seen_subcommand_from ls watch watching' -l search -l title -s q
 complete -c chibi -f -n '__fish_seen_subcommand_from ls watch watching' -l min-score -l max-score -l min-progress -l max-progress -l limit
 complete -c chibi -f -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'
+complete -c chibi -f -n '__fish_seen_subcommand_from theme' -a 'list set'
+complete -c chibi -f -n '__fish_seen_subcommand_from theme; and __fish_seen_subcommand_from set; and test (count (commandline -opc)) -eq 3' -a 'primary success warning error table_header table-header table_id table-id table_format table-format table_metric table-metric table_repeating table-repeating key_text key-text value_text value-text spinner'
 `)
 	}
 	return nil

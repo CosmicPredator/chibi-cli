@@ -37,7 +37,10 @@ func helpPalette() output.Palette {
 		return output.Styles(config.DefaultTheme())
 	}
 	userConfig := filepath.Join(configDir, "chibi")
-	cfg := config.Load(filepath.Join(userConfig, "config.toml"))
+	cfg, err := config.Load(filepath.Join(userConfig, "config.toml"))
+	if err != nil {
+		return output.Styles(config.DefaultTheme())
+	}
 	return output.Styles(cfg.Theme)
 }
 

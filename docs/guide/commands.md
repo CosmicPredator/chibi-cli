@@ -13,13 +13,14 @@ Run `chibi --help` for the command list or append `--help` to a command for its 
 | `chibi status` | — | Show local state path, pending count, and last pull time. |
 | `chibi diff` | `changes` | Inspect staged values and originals. |
 | `chibi prune` | `discard`, `reset` | Discard local staged changes and restore saved originals. |
-| `chibi config [COLOR]` | — | Show theme/config paths or set the primary theme color. |
+| `chibi theme list` | — | Show all theme colors and the config path. |
+| `chibi theme set THEME COLOR` | — | Set any semantic theme color; keys accept snake_case or kebab-case. |
 
 ## AniList commands
 
 | Command | Aliases | Network / behavior |
 | --- | --- | --- |
-| `chibi auth login` | — | OAuth login; exchanges a copied authorization code. |
+| `chibi auth login` | — | OAuth login; exchanges a copied authorization code, then pushes staged edits and pulls fresh lists. |
 | `chibi auth status` | — | Local check for a configured token. |
 | `chibi auth logout` | — | Remove the saved token. |
 | `chibi media search TERM` | `media find` | Search AniList; anime by default, `--type manga` for manga. |

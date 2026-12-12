@@ -20,11 +20,10 @@ Download a release for Linux, macOS, or Windows from [GitHub Releases](https://g
 
 ```sh
 chibi auth login
-chibi pull
 chibi ls
 ```
 
-The list command shows currently watching anime by default. Stage edits locally with `chibi update`, review them with `chibi diff`, then send them with `chibi push` or `chibi sync`.
+Login automatically syncs your AniList lists. The list command shows currently watching anime by default. Stage edits locally with `chibi update`, review them with `chibi diff`, then send them with `chibi push` or `chibi sync`.
 
 ## Documentation
 

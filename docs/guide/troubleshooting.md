@@ -2,12 +2,13 @@
 
 ## `chibi ls` says there is no local state
 
-Authenticate, then download your lists:
+Authenticate to sync your lists:
 
 ```sh
 chibi auth login
-chibi pull
 ```
+
+If the automatic sync fails after authentication succeeds, retry it with `chibi pull`.
 
 `ls`, list filters, title matching, `diff`, and `prune` work from the local snapshot. They do not fetch missing data automatically.
 
@@ -38,7 +39,7 @@ Check that the OAuth client ID and secret are correct and belong to the same app
 Theme colors are read from the `[theme]` section of the user `config.toml`. Check the active primary color and config path with:
 
 ```sh
-chibi config
+chibi theme list
 ```
 
 ## Token cannot be decrypted

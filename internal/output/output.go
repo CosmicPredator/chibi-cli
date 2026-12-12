@@ -73,6 +73,21 @@ func Styles(theme config.Theme) Palette {
 	}
 }
 
+// ThemeConfig displays configured semantic colors with colored value samples.
+func ThemeConfig(theme config.Theme, palette Palette) {
+	colors := []struct{ name, value string }{
+		{"primary", theme.Primary}, {"success", theme.Success}, {"warning", theme.Warning}, {"error", theme.Error},
+		{"table_header", theme.TableHeader}, {"table_id", theme.TableID}, {"table_format", theme.TableFormat},
+		{"table_metric", theme.TableMetric}, {"table_repeating", theme.TableRepeating}, {"key_text", theme.KeyText},
+		{"value_text", theme.ValueText}, {"spinner", theme.Spinner},
+	}
+	fmt.Println(palette.Label.Render("Theme colors"))
+	for _, color := range colors {
+		sample := lipgloss.NewStyle().Foreground(lipgloss.Color(color.value)).Render(color.value)
+		fmt.Printf("  %s  %s\n", palette.KeyText.Render(color.name), sample)
+	}
+}
+
 // Error formats an application error for terminal display.
 func Error(err error) string {
 	return lipgloss.NewStyle().Foreground(lipgloss.Color("#FF6B6B")).Render("✗ " + err.Error())

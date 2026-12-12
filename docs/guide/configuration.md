@@ -25,11 +25,14 @@ error = "#BF616A"
 Supported keys are `primary`, `success`, `warning`, `error`, `table_header`, `table_id`, `table_format`, `table_metric`, `table_repeating`, `key_text`, `value_text`, and `spinner`. Unset keys use built-in defaults.
 
 ```sh
-chibi config
-chibi config "#9B7AE8"
+chibi theme list
+chibi theme set primary "#9B7AE8"
+chibi theme set success "#A3BE8C"
+chibi theme set table-header "#B48EAD"
 ```
 
-The optional color argument updates `theme.primary` in the user's `config.toml`.
+`chibi theme list` displays every configured color and its sample. Use `chibi theme set THEME COLOR` to update any key: `primary`, `success`, `warning`, `error`, `table_header`, `table_id`, `table_format`, `table_metric`, `table_repeating`, `key_text`, `value_text`, or `spinner`. Keys are case-insensitive and accept either underscores or hyphens. Updates are saved to the `[theme]` section of the user's `config.toml`.
+If the file contains invalid TOML, Chibi reports the parse error and leaves the file unchanged; fix the TOML before changing the theme.
 
 ## Credentials and encryption
 

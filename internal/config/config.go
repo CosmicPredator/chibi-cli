@@ -4,6 +4,7 @@ package config
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -132,13 +133,20 @@ func UserPaths() (Paths, error) {
 	return Paths{Dir: dir, ConfigFile: filepath.Join(dir, "config.toml"), StateFile: filepath.Join(dir, "state.db")}, nil
 }
 
-// Load reads a TOML config file, falling back to empty credentials and defaults.
-func Load(path string) Config {
+// Load reads a TOML config file and fills missing theme values with defaults.
+func Load(path string) (Config, error) {
 	cfg := Config{Theme: DefaultTheme()}
-	if data, err := os.ReadFile(path); err == nil {
-		_ = toml.Unmarshal(data, &cfg)
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return cfg, nil
 	}
-	return cfg
+	if err != nil {
+		return Config{}, fmt.Errorf("read config file %s: %w", path, err)
+	}
+	if err := toml.Unmarshal(data, &cfg); err != nil {
+		return Config{}, fmt.Errorf("parse config file %s: %w", path, err)
+	}
+	return cfg, nil
 }
 
 // Save writes configuration as TOML with private file permissions.

@@ -21,10 +21,13 @@ builds:
 
 archives:
   - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
     name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
     files:
       - README.md
-      - theme.toml
+      - config.toml.example
       - man/chibi.1
 
 checksum:
@@ -52,7 +55,7 @@ release:
   github:
     owner: CosmicPredator
     name: chibi-cli
-  mode: append
+  mode: replace
 
 aurs:
   - name: chibi-cli-bin
@@ -71,3 +74,26 @@ aurs:
     package: |-
       install -Dm755 "./chibi" "${pkgdir}/usr/bin/chibi"
     disable: '{{ eq .Env.AUR_KEY "" }}'
+
+winget:
+  - name: chibi
+    publisher: Cosmic Predator
+    package_identifier: CosmicPredator.Chibi
+    package_name: Chibi CLI
+    short_description: A lightweight anime and manga tracker for AniList. Work locally, sync when you're ready, and bring your agent along.
+    license_url: https://github.com/CosmicPredator/chibi-cli/blob/main/LICENSE.txt
+    homepage: https://chibi-cli.pages.dev/
+    publisher_url: https://github.com/CosmicPredator
+    publisher_support_url: https://github.com/CosmicPredator/chibi-cli/issues
+    default_locale: en-US
+    ids: [default]
+    tags: [anilist, anime, cli, manga]
+    release_notes_url: https://github.com/CosmicPredator/chibi-cli/releases/tag/{{ .Tag }}
+    skip_upload: '{{ eq .Env.WINGET_TOKEN "" }}'
+    repository:
+      owner: microsoft
+      name: winget-pkgs
+      token: '{{ .Env.WINGET_TOKEN }}'
+      pull_request:
+        enabled: true
+        token: '{{ .Env.WINGET_TOKEN }}'

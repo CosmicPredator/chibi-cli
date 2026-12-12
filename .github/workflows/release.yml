@@ -65,6 +65,7 @@ jobs:
       contents: write
     env:
       AUR_KEY: ${{ secrets.AUR_KEY }}
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
     steps:
       - name: Check out repository and tags
         uses: actions/checkout@v7
@@ -84,11 +85,11 @@ jobs:
           CHIBI_TOKEN_ENCRYPTION_KEY: ${{ secrets.CHIBI_TOKEN_ENCRYPTION_KEY }}
         run: python3 scripts/generate-credentials.py
 
-      - name: Publish archives, Linux packages, checksums, and binary AUR package
+      - name: Publish release assets and package manifests
         uses: goreleaser/goreleaser-action@v7.2.3
         with:
           version: v2.20.5
-          args: release --clean
+          args: release --clean --release-notes RELEASE_NOTES.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

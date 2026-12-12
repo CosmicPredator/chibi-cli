@@ -1,6 +1,6 @@
 # Review and sync
 
-Chibi treats the downloaded lists as your local working copy. Updates are staged in SQLite and only reach AniList when you explicitly push or sync.
+Chibi treats the downloaded lists as your local working copy. Updates are staged in SQLite and sent to AniList by `push` or `sync`. After `chibi auth login` succeeds, Chibi automatically runs the sync workflow.
 
 ## The usual loop
 
