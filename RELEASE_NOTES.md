@@ -1,20 +1,15 @@
 ## Overview
 
-Chibi v2 is a major rewrite of the AniList anime and manga tracker CLI. It brings a local-first workflow, encrypted SQLite storage, and agent-ready MCP support.
+Chibi v2.0.1 is a maintenance release that improves machine-readable CLI output, AniList list syncing, and Arch Linux packaging.
 
 ## Added
 
-- Cache anime and manga lists locally, stage edits offline, review them with `chibi diff`, and sync when ready.
-- Update entries by AniList ID or fuzzy-matched title, including multi-word titles and one-episode or one-chapter increments.
-- Filter and sort cached lists by media type, status, title, score, and progress.
-- Manage terminal colors with `chibi theme list` and `chibi theme set`.
-- Connect MCP-compatible agents through Chibi's tools, resources, and prompts.
-- Sync lists automatically after AniList login.
+- Use global `--json` or `-j` flags to emit structured results across CLI commands; `--raw` remains an alias.
+- Install the Chibi man page with the prebuilt `chibi-cli-bin` AUR package.
+- Include the GNU GPL v3 license text in the repository and release metadata.
 
 ## Fixed
 
-- Report configuration file read and TOML parsing errors instead of silently ignoring them.
-- Allow `chibi sync` to pull the initial list snapshot when no local database exists yet.
-- Keep AniList access tokens encrypted in the local SQLite database.
+- Deduplicate media returned across AniList status and custom list groups before saving the local snapshot, avoiding SQLite uniqueness errors during pulls and syncs.
 
 See the [Chibi documentation](https://chibi-cli.pages.dev/) for installation, authentication, commands, and sync workflows.
