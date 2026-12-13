@@ -24,6 +24,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Isolate the Go module cache
+        run: echo "GOMODCACHE=${RUNNER_TEMP}/chibi-go-mod-cache" >> "$GITHUB_ENV"
+
       - name: Set up Go with module and build cache
         uses: actions/setup-go@v7
         with:
