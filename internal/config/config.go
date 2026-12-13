@@ -83,18 +83,18 @@ func localEncryptionKey(path string) ([]byte, error) {
 
 // Theme contains the semantic terminal colors used by Chibi's output.
 type Theme struct {
-	Primary        string `toml:"primary"`         // Primary accent and command labels.
-	Success        string `toml:"success"`         // Successful operations and additions.
-	Warning        string `toml:"warning"`         // Warnings and progress metrics.
-	Error          string `toml:"error"`           // Errors and removed values.
-	TableHeader    string `toml:"table_header"`    // Table headings.
-	TableID        string `toml:"table_id"`        // Media identifiers.
-	TableFormat    string `toml:"table_format"`    // Anime countdowns and manga formats.
-	TableMetric    string `toml:"table_metric"`    // Progress and score values.
-	TableRepeating string `toml:"table_repeating"` // Rewatch/re-read marker.
-	KeyText        string `toml:"key_text"`        // Detail-view field names.
-	ValueText      string `toml:"value_text"`      // Detail-view values.
-	Spinner        string `toml:"spinner"`         // Loading indicators.
+	Primary        string `toml:"primary" json:"primary"`                 // Primary accent and command labels.
+	Success        string `toml:"success" json:"success"`                 // Successful operations and additions.
+	Warning        string `toml:"warning" json:"warning"`                 // Warnings and progress metrics.
+	Error          string `toml:"error" json:"error"`                     // Errors and removed values.
+	TableHeader    string `toml:"table_header" json:"table_header"`       // Table headings.
+	TableID        string `toml:"table_id" json:"table_id"`               // Media identifiers.
+	TableFormat    string `toml:"table_format" json:"table_format"`       // Anime countdowns and manga formats.
+	TableMetric    string `toml:"table_metric" json:"table_metric"`       // Progress and score values.
+	TableRepeating string `toml:"table_repeating" json:"table_repeating"` // Rewatch/re-read marker.
+	KeyText        string `toml:"key_text" json:"key_text"`               // Detail-view field names.
+	ValueText      string `toml:"value_text" json:"value_text"`           // Detail-view values.
+	Spinner        string `toml:"spinner" json:"spinner"`                 // Loading indicators.
 }
 
 // DefaultTheme returns the built-in colors used when a theme key is unset.

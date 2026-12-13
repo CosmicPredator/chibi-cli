@@ -14,12 +14,18 @@ func prune(path string, palette output.Palette) error {
 		return err
 	}
 	count, unrestored := state.PrunePending(&store)
+	if palette.JSON && count == 0 {
+		return output.JSONValue(map[string]any{"pruned": 0, "unrestored": 0})
+	}
 	if count == 0 {
 		fmt.Println(palette.Warn.Render("No staged local changes to prune"))
 		return nil
 	}
 	if err := state.Save(path, store); err != nil {
 		return err
+	}
+	if palette.JSON {
+		return output.JSONValue(map[string]any{"pruned": count, "unrestored": unrestored})
 	}
 	fmt.Printf("%s Cleared %d staged entr%s\n", palette.OK.Render("✓ Pruned local changes:"), count, plural(count, "y", "ies"))
 	if unrestored > 0 {

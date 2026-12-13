@@ -38,7 +38,7 @@ func showList(path string, cmd ListShowCmd, palette output.Palette) error {
 		return err
 	}
 	entries = filterEntries(entries, cmd)
-	if cmd.JSON {
+	if palette.JSON {
 		return output.ListJSON(entries)
 	}
 	output.List(entries, palette)

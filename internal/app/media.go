@@ -22,7 +22,7 @@ func mediaSearch(client *anilist.Client, cmd MediaSearchCmd, palette output.Pale
 	if err != nil {
 		return err
 	}
-	if cmd.JSON {
+	if palette.JSON {
 		return output.JSON(data, palette)
 	}
 	return output.MediaSearch(data, palette)
@@ -44,7 +44,7 @@ func mediaShow(client *anilist.Client, cmd MediaShowCmd, palette output.Palette)
 	if err != nil {
 		return err
 	}
-	if cmd.JSON {
+	if palette.JSON {
 		return output.JSON(data, palette)
 	}
 	return output.MediaDetails(data, palette)

@@ -41,6 +41,7 @@ const (
 // CLI is the root Kong command tree for Chibi.
 type CLI struct {
 	Version    kong.VersionFlag `help:"Print version information and quit"`
+	JSON       bool             `short:"j" aliases:"raw" help:"Print command results as JSON"`
 	Auth       AuthCmd          `cmd:"" help:"Sign in to AniList and manage your session"`
 	Query      QueryCmd         `cmd:"" aliases:"gql" help:"Run a custom AniList GraphQL query or mutation"`
 	Media      MediaCmd         `cmd:"" help:"Search for anime and manga or inspect a title"`
@@ -93,14 +94,12 @@ type MediaSearchCmd struct {
 	Term  string    `arg:""`
 	Type  MediaType `default:"ANIME" enum:"ANIME,MANGA,anime,manga" short:"t" aliases:"kind"`
 	Limit int       `default:"10"`
-	JSON  bool      `short:"j" aliases:"raw" help:"Print raw JSON instead of the styled result list"`
 }
 
 // MediaShowCmd defines the media ID and type for a detail lookup.
 type MediaShowCmd struct {
 	ID   int       `arg:""`
 	Type MediaType `default:"ANIME" enum:"ANIME,MANGA,anime,manga" short:"t" aliases:"kind"`
-	JSON bool      `short:"j" aliases:"raw" help:"Print raw JSON instead of the styled detail view"`
 }
 
 // ListCmd groups local list display and staged-edit commands.
@@ -131,7 +130,6 @@ type ListShowCmd struct {
 	MaxProgress *int       `short:"P" help:"Maximum episode or chapter progress"`
 	Sort        ListSort   `default:"DEFAULT" enum:"DEFAULT,TITLE,PROGRESS,SCORE,NEXT_EPISODE,default,title,progress,score,next_episode" short:"o" aliases:"order" help:"Sort the local results"`
 	Limit       int        `default:"0" short:"n" aliases:"count" help:"Maximum number of results (0 means no limit)"`
-	JSON        bool       `short:"j" aliases:"raw" help:"Print raw JSON instead of the styled table"`
 }
 
 // PullCmd optionally selects an AniList username to download.

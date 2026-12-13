@@ -74,6 +74,7 @@ aurs:
     depends: [glibc]
     package: |-
       install -Dm755 "./chibi" "${pkgdir}/usr/bin/chibi"
+      install -Dm644 "./man/chibi.1" "${pkgdir}/usr/share/man/man1/chibi.1"
     disable: '{{ eq .Env.AUR_KEY "" }}'
 
 winget:

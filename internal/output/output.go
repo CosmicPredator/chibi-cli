@@ -4,6 +4,7 @@ package output
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -23,6 +24,7 @@ type Palette struct {
 	Label, OK, Warn, Bad                                           lipgloss.Style // General labels, success, warnings, and errors.
 	TableHeader, TableID, TableFormat, TableMetric, TableRepeating lipgloss.Style // Semantic list and search columns.
 	KeyText, ValueText, Spinner                                    lipgloss.Style // Detail labels, detail values, and progress indicators.
+	JSON                                                           bool           // Suppresses styled output in favor of structured JSON.
 }
 
 // Styles builds terminal styles from a theme, filling any missing colors.
@@ -99,6 +101,9 @@ func JSON(raw []byte, p Palette) error {
 	if err := json.Unmarshal(raw, &value); err != nil {
 		return err
 	}
+	if p.JSON {
+		return JSONValue(value)
+	}
 	data, err := json.MarshalIndent(value, "", "  ")
 	if err != nil {
 		return err
@@ -106,6 +111,18 @@ func JSON(raw []byte, p Palette) error {
 	fmt.Println(p.Label.Render("AniList response"))
 	fmt.Println(p.ValueText.Render(string(data)))
 	return nil
+}
+
+// JSONValue writes a value as indented JSON to standard output.
+func JSONValue(value any) error {
+	return JSONWriter(os.Stdout, value)
+}
+
+// JSONWriter writes an indented JSON value to the supplied writer.
+func JSONWriter(writer io.Writer, value any) error {
+	encoder := json.NewEncoder(writer)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(value)
 }
 
 // ListJSON prints cached entries as indented JSON without terminal styling.

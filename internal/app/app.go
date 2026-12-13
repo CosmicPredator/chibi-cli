@@ -31,7 +31,13 @@ func Main() {
 		kong.ConfigureHelp(kong.HelpOptions{Compact: true, WrapUpperBound: 100}),
 	)
 	if err := Run(ctx, &cli); err != nil {
-		fmt.Fprintln(os.Stderr, output.Error(err))
+		if cli.JSON {
+			if encodeErr := output.JSONWriter(os.Stderr, map[string]any{"error": err.Error()}); encodeErr != nil {
+				fmt.Fprintln(os.Stderr, output.Error(encodeErr))
+			}
+		} else {
+			fmt.Fprintln(os.Stderr, output.Error(err))
+		}
 		os.Exit(1)
 	}
 }
@@ -81,6 +87,7 @@ func Run(ctx *kong.Context, cli *CLI) error {
 		}
 	}
 	palette := output.Styles(cfg.Theme)
+	palette.JSON = cli.JSON
 	client := anilist.New(cfg.AccessToken)
 
 	switch command {
@@ -90,9 +97,15 @@ func Run(ctx *kong.Context, cli *CLI) error {
 		if err := state.DeleteSecret(paths.StateFile, "anilist_access_token"); err != nil {
 			return err
 		}
+		if palette.JSON {
+			return output.JSONValue(map[string]any{"authenticated": false, "logged_out": true})
+		}
 		fmt.Println(palette.OK.Render("✓ Signed out"))
 		return nil
 	case "auth status":
+		if palette.JSON {
+			return output.JSONValue(map[string]any{"authenticated": cfg.AccessToken != ""})
+		}
 		if cfg.AccessToken == "" {
 			fmt.Println(palette.Warn.Render("! Not authenticated"))
 		} else {
@@ -134,6 +147,12 @@ func Run(ctx *kong.Context, cli *CLI) error {
 		if err != nil {
 			return err
 		}
+		if palette.JSON {
+			return output.JSONValue(map[string]any{
+				"database": paths.StateFile, "user": store.User,
+				"pending_changes": len(store.Pending), "last_pull": store.PulledAt.Format(time.RFC3339),
+			})
+		}
 		fmt.Printf("%s %s\n%s %d\n%s %s\n", palette.Label.Render("Local state"), paths.StateFile, palette.Label.Render("Pending changes"), len(store.Pending), palette.Label.Render("Last pull"), store.PulledAt.Format(time.RFC3339))
 		return nil
 	case "diff", "changes":
@@ -145,6 +164,9 @@ func Run(ctx *kong.Context, cli *CLI) error {
 	case "prune", "discard", "reset":
 		return prune(paths.StateFile, palette)
 	case "theme list":
+		if palette.JSON {
+			return output.JSONValue(map[string]any{"theme": cfg.Theme, "config": paths.ConfigFile})
+		}
 		output.ThemeConfig(cfg.Theme, palette)
 		fmt.Printf("Config: %s\n", paths.ConfigFile)
 		return nil
@@ -156,14 +178,36 @@ func Run(ctx *kong.Context, cli *CLI) error {
 			return fmt.Errorf("save theme color: %w", err)
 		}
 		updatedKey, _ := themeKey(cli.Theme.Set.Key)
+		if palette.JSON {
+			return output.JSONValue(map[string]any{"updated": updatedKey, "color": cli.Theme.Set.Color, "config": paths.ConfigFile})
+		}
 		fmt.Println(palette.OK.Render("✓ Updated theme color: " + updatedKey))
 		fmt.Printf("Config: %s\n", paths.ConfigFile)
 		return nil
 	case "man":
+		if palette.JSON {
+			if cli.Man.Output != "" {
+				if err := writeMan(cli.Man.Output); err != nil {
+					return err
+				}
+				return output.JSONValue(map[string]string{"written": cli.Man.Output})
+			}
+			return output.JSONValue(map[string]string{"manual": manPage})
+		}
 		return writeMan(cli.Man.Output)
 	case "completion":
+		if palette.JSON {
+			content, err := completionContent(cli.Completion.Shell)
+			if err != nil {
+				return err
+			}
+			return output.JSONValue(map[string]string{"shell": cli.Completion.Shell, "completion": content})
+		}
 		return completion(cli.Completion.Shell)
 	case "mcp":
+		if palette.JSON {
+			return errors.New("--json cannot be used with mcp because stdout is reserved for MCP protocol messages")
+		}
 		return runMCP(paths.StateFile, cfg, client)
 	default:
 		return fmt.Errorf("unsupported command %q", command)
@@ -258,8 +302,13 @@ func login(databasePath string, key []byte, palette output.Palette) error {
 	if config.DefaultClientSecret == "" {
 		return errors.New("AniList client secret is empty; configure internal/config/credentials.go before building")
 	}
-	fmt.Println(palette.Label.Render("Open and authorize:"), auth.AuthorizationURL(config.DefaultClientID, config.RedirectURL))
-	fmt.Print("Paste the authorization code or redirected URL: ")
+	if palette.JSON {
+		fmt.Fprintln(os.Stderr, "Open and authorize:", auth.AuthorizationURL(config.DefaultClientID, config.RedirectURL))
+		fmt.Fprint(os.Stderr, "Paste the authorization code or redirected URL: ")
+	} else {
+		fmt.Println(palette.Label.Render("Open and authorize:"), auth.AuthorizationURL(config.DefaultClientID, config.RedirectURL))
+		fmt.Print("Paste the authorization code or redirected URL: ")
+	}
 	var input string
 	if _, err := fmt.Scanln(&input); err != nil {
 		return err
@@ -273,6 +322,13 @@ func login(databasePath string, key []byte, palette output.Palette) error {
 	}
 	if err := state.SetSecret(databasePath, "anilist_access_token", token, key); err != nil {
 		return err
+	}
+	if palette.JSON {
+		result, err := syncState(anilist.New(token), databasePath, palette)
+		if err != nil {
+			return err
+		}
+		return output.JSONValue(map[string]any{"authenticated": true, "token_saved": true, "sync": result})
 	}
 	fmt.Println(palette.OK.Render("✓ Access token encrypted and saved to local database"))
 	fmt.Println(palette.Label.Render("Syncing AniList lists..."))

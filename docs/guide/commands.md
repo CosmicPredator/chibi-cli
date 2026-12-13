@@ -30,7 +30,19 @@ Run `chibi --help` for the command list or append `--help` to a command for its 
 | `chibi push` | `publish` | Apply staged entries to AniList. |
 | `chibi sync` | `refresh` | Push staged edits, then download fresh state. |
 
-Media search supports `--limit` from 1 to 50 (default 10). Media search/show accept `--json` (`-j`, `--raw`) to print raw JSON.
+Media search supports `--limit` from 1 to 50 (default 10).
+
+## JSON output
+
+Pass `--json`, `--raw`, or `-j` before or after a command to print its result as JSON. This applies to data views and operation summaries, including list, media, status, diff, update, pull, push, sync, auth, and theme commands. Help and version output remain plain text. For example:
+
+```sh
+chibi --json ls --status all
+chibi update --json -i "The Daily Life"
+chibi media search "blue box" --json
+```
+
+Interactive login keeps its prompts on standard error and emits its result as JSON to standard output. `chibi mcp` reserves standard output for MCP protocol messages, so it does not accept `--json`.
 
 ## Documentation and shell helpers
 

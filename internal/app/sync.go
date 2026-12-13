@@ -13,26 +13,53 @@ import (
 	"github.com/CosmicPredator/chibi/internal/state"
 )
 
-// pull downloads both media lists and replaces the local snapshot when clean.
+// pullSummary describes the local snapshot saved by one successful pull.
+type pullSummary struct {
+	User       string    `json:"user"`
+	AnimeCount int       `json:"anime_count"`
+	MangaCount int       `json:"manga_count"`
+	PulledAt   time.Time `json:"pulled_at"`
+}
+
+// syncSummary describes the remote push and local refresh completed by sync.
+type syncSummary struct {
+	Pushed int         `json:"pushed"`
+	Pulled pullSummary `json:"pulled"`
+}
+
+// pull downloads both media lists and reports the saved snapshot.
 func pull(client *anilist.Client, path string, cmd PullCmd, palette output.Palette) error {
+	result, err := downloadLists(client, path, cmd.User, palette)
+	if err != nil {
+		return err
+	}
+	if palette.JSON {
+		return output.JSONValue(result)
+	}
+	fmt.Println(palette.OK.Render(fmt.Sprintf("✓ Downloaded local state for %s (%d anime, %d manga)", result.User, result.AnimeCount, result.MangaCount)))
+	return nil
+}
+
+// downloadLists fetches both media lists and saves a deduplicated local snapshot.
+func downloadLists(client *anilist.Client, path, selectedUser string, palette output.Palette) (pullSummary, error) {
 	if client.Token == "" {
-		return errors.New("authentication required: run chibi auth login")
+		return pullSummary{}, errors.New("authentication required: run chibi auth login")
 	}
 	store, err := state.Load(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
+		return pullSummary{}, err
 	}
 	if len(store.Pending) > 0 {
-		return errors.New("local changes are staged; run chibi push or chibi sync before pulling")
+		return pullSummary{}, errors.New("local changes are staged; run chibi push or chibi sync before pulling")
 	}
 	stop := output.StartSpinner("Pulling AniList lists", palette.Spinner)
 	defer stop()
 
-	user := cmd.User
+	user := selectedUser
 	if user == "" {
 		data, err := client.Query(`query { Viewer { name } }`, nil)
 		if err != nil {
-			return err
+			return pullSummary{}, err
 		}
 		var viewer struct {
 			Viewer struct {
@@ -40,10 +67,10 @@ func pull(client *anilist.Client, path string, cmd PullCmd, palette output.Palet
 			} `json:"Viewer"`
 		}
 		if err := json.Unmarshal(data, &viewer); err != nil {
-			return err
+			return pullSummary{}, err
 		}
 		if viewer.Viewer.Name == "" {
-			return errors.New("AniList did not return a viewer name; pass --user explicitly")
+			return pullSummary{}, errors.New("AniList did not return a viewer name; pass --user explicitly")
 		}
 		user = viewer.Viewer.Name
 	}
@@ -57,7 +84,7 @@ func pull(client *anilist.Client, path string, cmd PullCmd, palette output.Palet
 		variables["type"] = mediaType
 		data, err := client.Query(query, variables)
 		if err != nil {
-			return err
+			return pullSummary{}, err
 		}
 		var response struct {
 			MediaListCollection struct {
@@ -86,11 +113,18 @@ func pull(client *anilist.Client, path string, cmd PullCmd, palette output.Palet
 			} `json:"MediaListCollection"`
 		}
 		if err := json.Unmarshal(data, &response); err != nil {
-			return err
+			return pullSummary{}, err
 		}
 		entries := make([]state.Entry, 0)
+		seenMedia := make(map[int]struct{})
 		for _, list := range response.MediaListCollection.Lists {
 			for _, item := range list.Entries {
+				// AniList may return the same entry in both its status and custom list groups.
+				// The local snapshot stores one row per media ID and media type.
+				if _, exists := seenMedia[item.Media.ID]; exists {
+					continue
+				}
+				seenMedia[item.Media.ID] = struct{}{}
 				title := item.Media.Title.English
 				if title == "" {
 					title = item.Media.Title.Romaji
@@ -109,26 +143,42 @@ func pull(client *anilist.Client, path string, cmd PullCmd, palette output.Palet
 	store.Pending = nil
 	store.PendingOriginals = nil
 	if err := state.Save(path, store); err != nil {
-		return err
+		return pullSummary{}, err
 	}
 	stop()
-	fmt.Println(palette.OK.Render(fmt.Sprintf("✓ Downloaded local state for %s (%d anime, %d manga)", user, len(store.Anime), len(store.Manga))))
-	return nil
+	return pullSummary{User: user, AnimeCount: len(store.Anime), MangaCount: len(store.Manga), PulledAt: store.PulledAt}, nil
 }
 
 // push sends pending entries sequentially and clears them after full success.
 func push(client *anilist.Client, path string, palette output.Palette) error {
-	if client.Token == "" {
-		return errors.New("authentication required: run chibi auth login")
-	}
-	store, err := state.Load(path)
+	count, err := pushPending(client, path, palette)
 	if err != nil {
 		return err
 	}
-	if len(store.Pending) == 0 {
+	if palette.JSON {
+		return output.JSONValue(map[string]any{"pushed": count})
+	}
+	if count == 0 {
 		fmt.Println(palette.OK.Render("✓ No staged changes"))
 		return nil
 	}
+	fmt.Println(palette.OK.Render("✓ Staged changes pushed"))
+	return nil
+}
+
+// pushPending applies staged entries and returns how many were sent.
+func pushPending(client *anilist.Client, path string, palette output.Palette) (int, error) {
+	if client.Token == "" {
+		return 0, errors.New("authentication required: run chibi auth login")
+	}
+	store, err := state.Load(path)
+	if err != nil {
+		return 0, err
+	}
+	if len(store.Pending) == 0 {
+		return 0, nil
+	}
+	count := len(store.Pending)
 	stop := output.StartSpinner("Pushing staged changes", palette.Spinner)
 	defer stop()
 	query := `mutation ($mediaId: Int!, $status: MediaListStatus!, $progress: Int, $score: Float, $notes: String) {
@@ -137,25 +187,47 @@ func push(client *anilist.Client, path string, palette output.Palette) error {
 	for _, entry := range store.Pending {
 		variables := map[string]any{"mediaId": entry.ID, "status": entry.Status, "progress": entry.Progress, "score": entry.Score, "notes": entry.Notes}
 		if _, err := client.Query(query, variables); err != nil {
-			return fmt.Errorf("push media %d: %w", entry.ID, err)
+			return 0, fmt.Errorf("push media %d: %w", entry.ID, err)
 		}
 	}
 	store.Pending = nil
 	store.PendingOriginals = nil
 	if err := state.Save(path, store); err != nil {
-		return err
+		return 0, err
 	}
 	stop()
-	fmt.Println(palette.OK.Render("✓ Staged changes pushed"))
-	return nil
+	return count, nil
 }
 
 // syncLists pushes staged edits before downloading a fresh anime and manga snapshot.
 func syncLists(client *anilist.Client, path string, palette output.Palette) error {
-	if err := push(client, path, palette); err != nil {
+	result, err := syncState(client, path, palette)
+	if err != nil {
+		return err
+	}
+	if palette.JSON {
+		return output.JSONValue(result)
+	}
+	if result.Pushed == 0 {
+		fmt.Println(palette.OK.Render("✓ No staged changes"))
+	} else {
+		fmt.Println(palette.OK.Render("✓ Staged changes pushed"))
+	}
+	fmt.Println(palette.OK.Render(fmt.Sprintf("✓ Downloaded local state for %s (%d anime, %d manga)", result.Pulled.User, result.Pulled.AnimeCount, result.Pulled.MangaCount)))
+	return nil
+}
+
+// syncState pushes staged changes and then refreshes the cached AniList lists.
+func syncState(client *anilist.Client, path string, palette output.Palette) (syncSummary, error) {
+	pushed, err := pushPending(client, path, palette)
+	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
-			return err
+			return syncSummary{}, err
 		}
 	}
-	return pull(client, path, PullCmd{}, palette)
+	pulled, err := downloadLists(client, path, "", palette)
+	if err != nil {
+		return syncSummary{}, err
+	}
+	return syncSummary{Pushed: pushed, Pulled: pulled}, nil
 }

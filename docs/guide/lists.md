@@ -23,11 +23,18 @@ chibi list show --status completed --sort score --limit 20
 | `--max-progress COUNT` | `-P` | Keep entries at or below this episode/chapter count. |
 | `--sort ORDER` | `-o`, `--order` | `default`, `title`, `progress`, `score`, or `next_episode`. |
 | `--limit COUNT` | `-n`, `--count` | Cap the number of displayed entries. `0` means no limit. |
-| `--json` | `-j`, `--raw` | Print the selected local entries as JSON. |
 
 Use `--status all` to disable status filtering. Status values are case-insensitive. Score bounds must be between 0 and 100; progress bounds cannot be negative. A minimum bound cannot exceed its corresponding maximum.
 
 ## Examples
+
+Pass the global `--json`, `--raw`, or `-j` flag before or after the command to print entries as JSON:
+
+```sh
+chibi --json ls --status all
+```
+
+Other filters can be combined with JSON output as usual.
 
 Find a title, even with a small typo:
 
@@ -39,10 +46,4 @@ Show completed manga sorted by progress:
 
 ```sh
 chibi ls --type MANGA --status completed --sort progress
-```
-
-Print JSON for another tool to consume:
-
-```sh
-chibi ls --status all --json
 ```

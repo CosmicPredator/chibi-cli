@@ -17,6 +17,18 @@ func showChanges(path string, palette output.Palette) error {
 	if err != nil {
 		return err
 	}
+	if palette.JSON {
+		changes := make([]map[string]any, 0, len(store.Pending))
+		for i, staged := range store.Pending {
+			original, available := pendingOriginal(store, i, staged)
+			change := map[string]any{"entry": staged, "original_available": available}
+			if available {
+				change["original"] = original
+			}
+			changes = append(changes, change)
+		}
+		return output.JSONValue(changes)
+	}
 	if len(store.Pending) == 0 {
 		fmt.Println(palette.Warn.Render("No staged local changes"))
 		return nil

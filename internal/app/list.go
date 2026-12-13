@@ -97,6 +97,13 @@ func stageListEdit(path string, cmd ListSetCmd, palette output.Palette) error {
 	if err := state.Save(path, store); err != nil {
 		return err
 	}
+	if palette.JSON {
+		result := map[string]any{"staged": true, "entry": entries[index]}
+		if cmd.Increment {
+			result["incremented_by"] = 1
+		}
+		return output.JSONValue(result)
+	}
 	label := entries[index].Title
 	if label == "" {
 		label = fmt.Sprintf("media #%d", entries[index].ID)

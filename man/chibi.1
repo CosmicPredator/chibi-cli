@@ -192,6 +192,12 @@ or
 Starts Chibi's Model Context Protocol server over standard input and output for an MCP-compatible agent. The stream is reserved for protocol messages; the server does not print styled CLI output. It reuses the configured access token and SQLite database. It exposes cached list and change tools, local staging and prune operations, explicit pull/push/sync and GraphQL tools, JSON resources for state/lists/changes, and prompts for progress updates and reviewed syncing. Remote tools require authentication. AniList calls use the same paced client as the CLI.
 .PP
 MCP writes are direct tool operations. Clients should inspect changes before push or sync when user review is required. Pull refuses to overwrite staged changes; push clears them only after every mutation succeeds.
+.SH GLOBAL OPTIONS
+.TP
+.B --json, --raw, -j
+Print command results as structured JSON. The flag can appear before or after the command. It applies to data views and operation summaries, including list, media, status, diff, staging, pull, push, sync, auth, theme, manual, and completion commands. Interactive login keeps its prompts on standard error and emits its result to standard output as JSON. Help and version output remain plain text. The option cannot be used with
+.B mcp
+because standard output carries the MCP protocol.
 .SH LIST DISPLAY OPTIONS
 These options are accepted by
 .B chibi ls
@@ -251,9 +257,6 @@ With a search term and DEFAULT order, results are ranked by title match.
 .TP
 .B --limit, -n, --count COUNT
 Maximum number of results. Zero (the default) means no limit.
-.TP
-.B --json, -j, --raw
-Print the cached list as JSON instead of the styled display.
 .SH MEDIA OPTIONS
 These options are accepted by
 .B chibi media search
@@ -274,9 +277,6 @@ Maximum search results for
 .BR "media search" .
 The default is 10; the range is 1 through 50. This flag is not used by
 .BR "media show" .
-.TP
-.B --json, -j, --raw
-Print the raw AniList response as indented JSON rather than the styled search results or details.
 .SH LIST UPDATE OPTIONS
 These options are accepted by
 .B chibi update,
