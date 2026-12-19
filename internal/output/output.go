@@ -490,7 +490,7 @@ func renderTable(headers []string, rows [][]string, styles []lipgloss.Style, fle
 
 // formatLabel turns AniList format enums into readable labels.
 func formatLabel(format string) string {
-	labels := map[string]string{"TV": "Tv", "TV_SHORT": "Tv Short", "MOVIE": "Movie", "SPECIAL": "Special", "OVA": "Ova", "ONA": "Ona", "MUSIC": "Music", "MANGA": "Manga", "NOVEL": "Novel", "ONE_SHOT": "One Shot"}
+	labels := map[string]string{"TV": "TV", "TV_SHORT": "TV Short", "MOVIE": "Movie", "SPECIAL": "Special", "OVA": "OVA", "ONA": "ONA", "MUSIC": "Music", "MANGA": "Manga", "NOVEL": "Novel", "ONE_SHOT": "One Shot"}
 	if label, ok := labels[format]; ok {
 		return label
 	}
